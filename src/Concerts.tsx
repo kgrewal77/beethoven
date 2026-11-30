@@ -1,0 +1,315 @@
+import { useState, type FormEvent } from "react";
+import {
+  fallbackLinks,
+  locateCity,
+  searchConcerts,
+  SearchUnavailableError,
+  type ConcertResults,
+  type Place,
+} from "./concerts.ts";
+
+const dateFmt = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+// Parse YYYY-MM-DD as a local date (not UTC midnight, which can shift a day).
+const localDate = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+const formatTime = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
+type Filter = "all" | "free" | "community";
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "free", label: "Free" },
+  { id: "community", label: "Community" },
+];
+
+const LAST_CITY_KEY = "concerts:lastCity";
+
+const Concerts = () => {
+  const [cityInput, setCityInput] = useState(
+    () => localStorage.getItem(LAST_CITY_KEY) ?? "",
+  );
+  const [results, setResults] = useState<ConcertResults>();
+  const [status, setStatus] = useState<"idle" | "locating" | "searching">("idle");
+  const [error, setError] = useState<string>();
+  const [filter, setFilter] = useState<Filter>("all");
+  // Set when the search service is down: offer searches on other sites.
+  const [unavailable, setUnavailable] = useState<Place>();
+
+  const run = async (place: Place) => {
+    setError(undefined);
+    setUnavailable(undefined);
+    setStatus("searching");
+    try {
+      setResults(await searchConcerts(place));
+      localStorage.setItem(LAST_CITY_KEY, place.city);
+    } catch (e) {
+      if (e instanceof SearchUnavailableError) {
+        setResults(undefined);
+        setUnavailable(place);
+      } else {
+        setError((e as Error).message);
+      }
+    } finally {
+      setStatus("idle");
+    }
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const city = cityInput.trim();
+    if (city && status === "idle") run({ city });
+  };
+
+  const onLocate = async () => {
+    setError(undefined);
+    setStatus("locating");
+    try {
+      const place = await locateCity();
+      setCityInput(place.city);
+      await run(place);
+    } catch (e) {
+      setError((e as Error).message);
+      setStatus("idle");
+    }
+  };
+
+  const shown =
+    results?.concerts
+      .filter((c) =>
+        filter === "free" ? c.free : filter === "community" ? c.community : true,
+      )
+      .sort((a, b) => a.date.localeCompare(b.date)) ?? [];
+
+  const busy = status !== "idle";
+
+  return (
+    <section
+      id="concerts"
+      className="min-h-full bg-ink-2 px-6 pt-28 pb-48 md:px-16 md:pb-40"
+    >
+      <div className="mx-auto max-w-4xl">
+        <p className="font-sans text-xs uppercase tracking-[0.35em] text-gold">
+          Live
+        </p>
+        <h2 className="mt-3 font-serif text-5xl text-parchment md:text-6xl">
+          Concerts near you
+        </h2>
+        <p className="mt-4 max-w-xl text-lg text-parchment/70">
+          Upcoming performances of Beethoven, from major orchestras to free
+          school, church and charity concerts.
+        </p>
+
+        <form onSubmit={onSubmit} className="mt-8 flex flex-wrap gap-3 font-sans">
+          <input
+            value={cityInput}
+            onChange={(e) => setCityInput(e.target.value)}
+            placeholder="Enter a city"
+            aria-label="City"
+            maxLength={80}
+            className="min-w-0 flex-1 rounded-full border border-parchment/20 bg-transparent px-5 py-2 text-sm text-parchment placeholder:text-parchment/40 focus:border-gold focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={busy || !cityInput.trim()}
+            className="rounded-full bg-gold px-5 py-2 text-sm text-ink transition hover:opacity-85 disabled:opacity-40"
+          >
+            Search
+          </button>
+          <button
+            type="button"
+            onClick={onLocate}
+            disabled={busy}
+            className="rounded-full border border-gold/60 px-5 py-2 text-sm text-gold transition hover:bg-gold hover:text-ink disabled:opacity-40"
+          >
+            {status === "locating" ? "Locating…" : "Use my location"}
+          </button>
+        </form>
+
+        {results && (
+          <div
+            role="radiogroup"
+            aria-label="Filter concerts"
+            className="mt-6 flex gap-2 font-sans text-sm"
+          >
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                role="radio"
+                aria-checked={filter === f.id}
+                onClick={() => setFilter(f.id)}
+                className={`rounded-full px-4 py-1.5 transition ${
+                  filter === f.id
+                    ? "bg-parchment text-ink"
+                    : "text-parchment/60 hover:text-parchment"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div aria-live="polite" className="mt-6 font-sans text-sm">
+          {status === "searching" && (
+            <p className="text-parchment/60">
+              Searching the web for concerts — this can take 20–30 seconds…
+            </p>
+          )}
+          {error && <p className="text-red-300">{error}</p>}
+          {unavailable && status === "idle" && (
+            <div className="rounded-2xl border border-parchment/10 p-6">
+              <p className="text-parchment/80">
+                Sorry, Smart Concert Search appears to be down at the moment.
+                You can still search for concerts in {unavailable.city} on
+                these sites:
+              </p>
+              <ul className="mt-4 flex flex-col gap-3 md:flex-row md:flex-wrap">
+                {fallbackLinks(unavailable).map((l) => (
+                  <li key={l.name}>
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block rounded-xl border border-gold/40 px-4 py-3 transition hover:border-gold hover:bg-gold/10"
+                    >
+                      <span className="text-gold">{l.name} ↗</span>
+                      <span className="block text-xs text-parchment/50">
+                        {l.note}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {results && status === "idle" && (
+          <ul className="mt-4 divide-y divide-parchment/10 border-y border-parchment/10">
+            {shown.length === 0 && (
+              <li className="py-8 text-parchment/50">
+                No {filter === "all" ? "" : `${filter} `}concerts found near{" "}
+                {results.place}.
+              </li>
+            )}
+            {shown.map((c) => (
+              <li
+                key={`${c.url}-${c.date}-${c.title}`}
+                className="grid gap-4 py-6 md:grid-cols-[9rem_1fr_auto] md:items-center"
+              >
+                <div className="font-sans">
+                  <div className="text-sm text-gold">
+                    {dateFmt.format(localDate(c.date))}
+                  </div>
+                  {c.time && (
+                    <div className="text-xs text-parchment/50">
+                      {formatTime(c.time)}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-serif text-2xl text-parchment">
+                    {c.title}
+                    {c.free && (
+                      <span className="ml-3 rounded-full bg-gold/15 px-2 py-0.5 align-middle font-sans text-[10px] uppercase tracking-widest text-gold">
+                        Free
+                      </span>
+                    )}
+                    {c.community && (
+                      <span className="ml-2 rounded-full bg-parchment/10 px-2 py-0.5 align-middle font-sans text-[10px] uppercase tracking-widest text-parchment/70">
+                        Community
+                      </span>
+                    )}
+                  </h3>
+                  <p className="mt-1 text-parchment/70">{c.program.join(" · ")}</p>
+                  <p className="mt-1 font-sans text-sm text-parchment/50">
+                    {c.performers} — {c.venue}, {c.city}
+                    {!c.free && c.price && ` · ${c.price}`}
+                  </p>
+                </div>
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="justify-self-start rounded-full border border-gold/60 px-5 py-2 font-sans text-sm text-gold transition hover:bg-gold hover:text-ink md:justify-self-end"
+                >
+                  Details ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {results && (
+          <p className="mt-6 font-sans text-xs text-parchment/30">
+            Found by AI web search{results.cached ? " (cached today)" : ""}.
+            Check the event page before you go.
+          </p>
+        )}
+
+        <footer className="mt-24 border-t border-parchment/10 pt-8 font-sans text-xs leading-relaxed text-parchment/45">
+          <h2 className="mb-3 text-[10px] uppercase tracking-widest text-parchment/60">
+            Privacy
+          </h2>
+          <ul className="space-y-2">
+            <li>
+              No cookies, analytics or ads. Fonts and images are served from
+              this site.
+            </li>
+            <li>
+              Your browser remembers your volume for each track, and the last
+              city you searched, so they're there next time. This stays on
+              your device; clear site data to remove it.
+            </li>
+            <li>
+              Music streams from the{" "}
+              <a
+                href="https://archive.org/about/terms"
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-parchment/20 hover:text-parchment/70"
+              >
+                Internet Archive
+              </a>
+              , which sees your IP address like any site you load media from.
+            </li>
+            <li>
+              Concert search: the city you search for is sent to our server
+              and to Anthropic's Claude API, which searches the web for
+              events. Results are cached for a day.
+            </li>
+            <li>
+              “Use my location” only runs when you tap it and allow it in your
+              browser. Your coordinates go to{" "}
+              <a
+                href="https://www.bigdatacloud.com/privacy-policy"
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-parchment/20 hover:text-parchment/70"
+              >
+                BigDataCloud
+              </a>{" "}
+              to look up your city name; only the city is used after that.
+            </li>
+          </ul>
+        </footer>
+      </div>
+    </section>
+  );
+};
+
+export default Concerts;

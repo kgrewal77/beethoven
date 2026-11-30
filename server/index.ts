@@ -1,0 +1,83 @@
+// Production server (Cloud Run): serves the built site from dist/ and the
+// /api/concerts endpoint. Runs directly as TypeScript (Node type stripping).
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, normalize, resolve, sep } from "node:path";
+import { concertsApi } from "./concertsApi.ts";
+
+const PORT = Number(process.env.PORT) || 8080;
+const DIST = resolve(import.meta.dirname, "../dist");
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".json": "application/json",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+const api = concertsApi();
+
+/** Resolves a URL path to a file inside dist/, or undefined. */
+const findFile = async (pathname: string) => {
+  const path = join(DIST, normalize(decodeURIComponent(pathname)));
+  if (!path.startsWith(DIST + sep)) return undefined; // no escaping dist/
+  try {
+    const info = await stat(path);
+    if (info.isFile()) return path;
+    if (info.isDirectory()) {
+      const index = join(path, "index.html");
+      if ((await stat(index)).isFile()) return index;
+    }
+  } catch {
+    // not found
+  }
+  return undefined;
+};
+
+const server = createServer((req, res) => {
+  api(req, res, async () => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405).end();
+      return;
+    }
+    const { pathname } = new URL(req.url ?? "/", "http://localhost");
+    let file: string | undefined;
+    try {
+      file = await findFile(pathname);
+    } catch {
+      file = undefined; // malformed URL encoding
+    }
+    // Single page app: unknown paths get the page itself.
+    file ??= join(DIST, "index.html");
+
+    res.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+    // Vite fingerprints everything in assets/, so it can be cached forever.
+    res.setHeader(
+      "Cache-Control",
+      pathname.startsWith("/assets/")
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=300",
+    );
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (req.method === "HEAD") {
+      res.end();
+      return;
+    }
+    createReadStream(file)
+      .on("error", () => res.destroy())
+      .pipe(res);
+  });
+});
+
+server.listen(PORT, () => console.log(`Listening on :${PORT}`));
+process.on("SIGTERM", () => server.close());

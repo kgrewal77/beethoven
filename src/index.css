@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0f0e0c;
+  --color-ink-2: #16140f;
+  --color-parchment: #ece4d4;
+  --color-gold: #c9a227;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+/* The page is a fixed deck of sheets (see useDeck.ts), not a scrolling
+   document. No overscroll, so mobile pull-to-refresh doesn't fight swipes. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* --fwd / --back (0→1) are live drag progress, set on .deck by useDeck.
+   Each .page gets --y / --s / --shade from pageStyle(). */
+.deck {
+  --fwd: 0;
+  --back: 0;
+  touch-action: none;
+}
+
+.page {
+  transform: translateY(var(--y)) scale(var(--s));
+  transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+.page-shade {
+  opacity: var(--shade);
+  transition: opacity 700ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Follow the finger/wheel exactly while dragging. */
+.deck[data-dragging] .page,
+.deck[data-dragging] .page-shade {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    transform: translateY(var(--y));
+  }
+}
+
+/* Desktop gallery: a row of cards scrolled smoothly by useGallery, which
+   eases --pos (a fractional card index) every frame. Each card's --card-scale
+   and --shade come from its distance to the centre. No transitions: the
+   easing happens in JS. */
+.gallery-track {
+  --pos: 0;
+  --card: 78vw;
+  --step: 80vw; /* card + 2vw gap */
+  display: flex;
+  height: 100%;
+  align-items: center;
+  transform: translateX(calc(10vw - var(--pos) * var(--step)));
+  will-change: transform;
+}
+
+.gallery-card {
+  --card-scale: 1;
+  --shade: 0;
+  flex: none;
+  width: var(--card);
+  height: calc(100% - 12rem); /* clear the header and the player bar */
+  margin: 2rem 1vw 0;
+  transform: scale(var(--card-scale));
+}
+
+/* Card shade follows scroll position exactly — no lag. */
+.gallery-card .page-shade {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-card {
+    transform: none;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-parchment);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+}
