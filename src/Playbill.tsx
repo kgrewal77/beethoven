@@ -12,7 +12,7 @@ type Props = {
 
 const acts = [
   {
-    act: "Act III",
+    act: "Mov. III",
     title: "Senior Software Engineer / Team Lead",
     where: "CVS Aetna · Denver",
     when: "2021 – present",
@@ -20,22 +20,22 @@ const acts = [
     now: true,
   },
   {
-    act: "Act II",
+    act: "Mov. II",
     title: "Senior Analyst",
     where: "Deloitte · Denver",
     when: "2019 – 2021",
     note: "Data pipelines and reporting that turned enterprise noise into signal for hardware test results.",
   },
   {
-    act: "Act I",
+    act: "Mov. I",
     title: "Co-op Placement",
     where: "Bank of America, CGI, Bonfire, Viryl Technologies · Toronto",
     when: "2014 – 2019",
     note: "Startups to large banks: new stacks, short cycles, real features.",
   },
   {
-    act: "Prelude",
-    title: "Computer Science, minor in Political Science",
+    act: "Prelude in",
+    title: "Computer Science Major, Political Science Minor",
     where: "Waterloo",
     when: "2019",
   },
@@ -72,15 +72,11 @@ const SmallCaps = ({ children }: { children: React.ReactNode }) => (
 
 /** Last page of the dark site: the engineer's profile as a theatre programme. */
 const Playbill = ({ variant, scrollRef }: Props) => {
-  const shape =
-    variant === "card"
-      ? "rounded-[2rem] border border-parchment/10 shadow-[0_30px_80px_rgba(0,0,0,0.6)]"
-      : "rounded-b-[2rem] shadow-[0_24px_60px_rgba(0,0,0,0.6)]";
-
+  // No slide card behind it: the programme sits straight on the page.
   return (
     <section
       aria-label="Programme: Kabir Grewal"
-      className={`relative h-full overflow-hidden bg-ink ${shape}`}
+      className="relative h-full overflow-hidden"
     >
       <div
         ref={scrollRef}
@@ -90,9 +86,11 @@ const Playbill = ({ variant, scrollRef }: Props) => {
         style={{ touchAction: "pan-y" }}
       >
         {/* The programme: parchment paper, double gold frame */}
-        {/* my-auto: vertically centred when it fits, top-aligned (and
-            scrollable) when it doesn't. */}
-        <article className="mx-auto my-auto w-full max-w-5xl shrink-0 bg-parchment p-2 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+        {/* Desktop: vertically centred when it fits (my-auto), top-aligned
+            and scrollable when it doesn't. Phones/tablets: always from the top. */}
+        <article
+          className={`mx-auto ${variant === "card" ? "my-auto" : ""} w-full max-w-5xl shrink-0 bg-parchment p-2 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.5)]`}
+        >
           <div className="border border-gold p-1">
             <div className="grid border-2 border-gold md:grid-cols-2">
               {/* Cover */}
