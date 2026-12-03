@@ -10,13 +10,19 @@ import '@fontsource/inter/500.css'
 import '@fontsource/silkscreen/400.css'
 import './index.css'
 import { language } from './helpers/content.ts'
+import { installErrorReporting } from './helpers/errorReporting.ts'
 import App from './views/App.tsx'
+import ErrorBoundary from './views/ErrorBoundary.tsx'
 
 // Screen readers and hyphenation follow the language we serve.
 document.documentElement.lang = language
 
+installErrorReporting()
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

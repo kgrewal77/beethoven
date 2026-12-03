@@ -1,16 +1,19 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { clientLog } from './server/clientLog.ts'
 import { concertsApi } from './server/concertsApi.ts'
 
-// Serves /api/concerts from the dev and preview servers. Credentials stay
-// server-side and are never exposed to the browser.
-const concertsApiPlugin = (): Plugin => ({
-  name: 'concerts-api',
+// Serves /api/concerts and /api/log from the dev and preview servers.
+// Credentials stay server-side and are never exposed to the browser.
+const apiPlugin = (): Plugin => ({
+  name: 'api',
   configureServer: (server) => {
+    server.middlewares.use(clientLog())
     server.middlewares.use(concertsApi())
   },
   configurePreviewServer: (server) => {
+    server.middlewares.use(clientLog())
     server.middlewares.use(concertsApi())
   },
 })
@@ -27,6 +30,6 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react(), tailwindcss(), concertsApiPlugin()],
+    plugins: [react(), tailwindcss(), apiPlugin()],
   }
 })

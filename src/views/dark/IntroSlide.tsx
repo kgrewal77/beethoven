@@ -1,12 +1,17 @@
 // Joseph Karl Stieler, "Beethoven mit dem Manuskript der Missa solemnis"
-// (1820). Public domain, via Wikimedia Commons. Local copies in public/images:
-// full 1920px (~1.6 MB) for desktop, 900px q72 (~150 KB) for phones/tablets.
+// (1820). Public domain, via Wikimedia Commons. Imported so Vite fingerprints
+// them (cached for a year). AVIF for browsers that take it, JPEG otherwise:
+// desktop 1920px AVIF (~255 KB) / 1600px JPEG (~330 KB), phones and tablets
+// 900px AVIF (~64 KB) / JPEG (~150 KB).
 import { content } from "../../helpers/content.ts";
+import portraitAvif from "../../assets/images/beethoven-stieler.avif";
+import portraitJpeg from "../../assets/images/beethoven-stieler.jpg";
+import portraitMobileAvif from "../../assets/images/beethoven-stieler-mobile.avif";
+import portraitMobileJpeg from "../../assets/images/beethoven-stieler-mobile.jpg";
 
 const copy = content.common.intro;
 
-const PORTRAIT = "/images/beethoven-stieler.jpg";
-const PORTRAIT_MOBILE = "/images/beethoven-stieler-mobile.jpg";
+const MOBILE = "(max-width: 1023px)";
 const SOURCE =
   "https://commons.wikimedia.org/wiki/File:Joseph_Karl_Stieler%27s_Beethoven_mit_dem_Manuskript_der_Missa_solemnis.jpg";
 
@@ -30,9 +35,11 @@ const IntroSlide = ({ variant }: Props) => {
       <picture>
         {/* Small screens get the compressed copy (matches the desktop
             gallery breakpoint in App.tsx). */}
-        <source media="(max-width: 1023px)" srcSet={PORTRAIT_MOBILE} />
+        <source media={MOBILE} type="image/avif" srcSet={portraitMobileAvif} />
+        <source media={MOBILE} srcSet={portraitMobileJpeg} />
+        <source type="image/avif" srcSet={portraitAvif} />
         <img
-          src={PORTRAIT}
+          src={portraitJpeg}
           alt={copy.portraitAlt}
           className="absolute inset-0 h-full w-full object-cover object-[50%_22%]"
           fetchPriority="high"

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClaudeClient } from "./claudeClient.ts";
+import { clientIp, hourlyLimit, send } from "./http.ts";
 import {
   searchConcerts,
   UnknownPlaceError,
@@ -27,7 +28,7 @@ const cache = new Map<
   { at: number; concerts: FoundConcert[]; unknown?: boolean }
 >();
 const inflight = new Map<string, Promise<FoundConcert[]>>();
-const hits = new Map<string, number[]>();
+const allow = hourlyLimit(SEARCHES_PER_HOUR);
 
 const clean = (v: string | null, max: number) =>
   v?.replace(/[^\p{L}\p{M}\s.'-]/gu, "").trim().slice(0, max) || undefined;
@@ -40,30 +41,6 @@ const unknownPlace = (res: ServerResponse, city: string) =>
 
 // Errors the visitor can act on carry a `code`; the page shows its own copy
 // for it, in the visitor's language. `error` is the English fallback.
-const send = (res: ServerResponse, status: number, body: unknown) => {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json");
-  res.end(JSON.stringify(body));
-};
-
-// Behind Cloud Run's front end the socket address is Google's, so use the
-// first X-Forwarded-For hop there. Elsewhere (dev) the header isn't trusted.
-const clientIp = (req: IncomingMessage) => {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (process.env.K_SERVICE && typeof forwarded === "string") {
-    return forwarded.split(",")[0].trim();
-  }
-  return req.socket.remoteAddress ?? "unknown";
-};
-
-const allow = (ip: string) => {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3600_000);
-  if (recent.length >= SEARCHES_PER_HOUR) return false;
-  recent.push(now);
-  hits.set(ip, recent);
-  return true;
-};
 
 /** Connect-style middleware for GET /api/concerts?city=&region=&country= */
 export const concertsApi = () => {

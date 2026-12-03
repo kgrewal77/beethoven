@@ -36,5 +36,10 @@
     "unmute": "Unmute",
     "volumeFor": "Volume for {title}",
     "seek": "Seek"
+  },
+  "error": {
+    "title": "A wrong note",
+    "body": "Something went wrong on this page. It's been reported, and reloading usually fixes it.",
+    "reload": "Reload"
   }
 }

@@ -36,5 +36,10 @@
     "unmute": "Ton an",
     "volumeFor": "Lautstärke für {title}",
     "seek": "Spulen"
+  },
+  "error": {
+    "title": "Ein falscher Ton",
+    "body": "Auf dieser Seite ist etwas schiefgelaufen. Der Fehler wurde gemeldet, und Neuladen hilft meistens.",
+    "reload": "Neu laden"
   }
 }
