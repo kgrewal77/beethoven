@@ -1,13 +1,13 @@
 import GoldFrame from "./GoldFrame.tsx";
-import { symphonyTitle, type Symphony } from "./symphonies.ts";
+import { notesSource, symphonyTitle, type Symphony } from "./symphonies.ts";
 
 type Props = {
   symphony: Symphony;
   /** "sheet": full-screen mobile deck page. "card": desktop gallery card. */
   variant: "sheet" | "card";
   /**
-   * Mobile sheets: the scrolling body (under the fixed title), so the deck
-   * lets it scroll before flipping pages.
+   * The scrolling area, so the deck/gallery lets it scroll before moving on.
+   * Mobile sheets: the body under the fixed title. Desktop cards: everything.
    */
   scrollRef?: (el: HTMLDivElement | null) => void;
 };
@@ -39,11 +39,14 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
       {/* Mobile sheets: everything sits below the fixed header buttons and
           above the page nav + player. The title stays put; the rest scrolls
           if it doesn't fit. Centred when it does fit. */}
+      {/* Desktop cards: centred when it fits, scrolls when the window is
+          too short (the gallery scrolls it before moving on). */}
       <div
+        ref={sheet ? undefined : scrollRef}
         className={`relative mx-auto w-full max-w-5xl ${
           sheet
             ? "flex h-full flex-col justify-center pt-20 pb-40 md:pt-24 md:pb-28"
-            : "pt-14 pb-10"
+            : "frame-scroll max-h-full overflow-y-auto overscroll-contain pt-14 pb-10"
         } ${flip ? "md:text-right" : ""}`}
       >
         <div
@@ -67,6 +70,14 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
           <p className="mt-4 text-base leading-relaxed text-parchment/75 md:mt-6 md:text-xl">
             {s.blurb}
           </p>
+          <a
+            href={notesSource(s)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-block font-sans text-xs text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright md:text-sm"
+          >
+            Learn More: Beethoven Symphony Basics, Eastman School of Music ↗
+          </a>
           <dl
             className={`mt-6 flex flex-wrap gap-x-12 gap-y-3 font-sans text-sm md:mt-10 ${
               flip ? "md:justify-end" : ""

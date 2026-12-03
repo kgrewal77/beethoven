@@ -34,15 +34,21 @@ const archive = (id: string, file: string) =>
 
 const details = (id: string) => `https://archive.org/details/${id}`;
 
-const B1 = "beethoven-symphony-no.-1-in-c-major-op.-21-herbert-von-karaja-1961-dvg";
+const B1 =
+  "beethoven-symphony-no.-1-in-c-major-op.-21-herbert-von-karaja-1961-dvg";
 const B2 = "beethoven-symphony-no.-2-in-d-major-op.-36-herbert-von-karajan-dvg";
-const B3 = "beethoven-symphony-no.-3-in-e-flat-major-op.-55-eroica-herbert-von-karajan-1962-dvg";
-const B4 = "beethoven-symphony-no.-4-in-b-flat-major-op.-60-herbert-von-karajan-1962-dvg";
-const B5 = "beethoven-symphony-no.-5-in-c-minor-op.-67-herbert-von-karajan-1962-dvg";
-const B6 = "dg-2535-305-beethoven-o-symphonie-n-6-pastorale-herbert-von-karajan";
+const B3 =
+  "beethoven-symphony-no.-3-in-e-flat-major-op.-55-eroica-herbert-von-karajan-1962-dvg";
+const B4 =
+  "beethoven-symphony-no.-4-in-b-flat-major-op.-60-herbert-von-karajan-1962-dvg";
+const B5 =
+  "beethoven-symphony-no.-5-in-c-minor-op.-67-herbert-von-karajan-1962-dvg";
+const B6 =
+  "dg-2535-305-beethoven-o-symphonie-n-6-pastorale-herbert-von-karajan";
 const B7 = "beethoven-o-symphony-n-7-herbert-von-karajan";
 const B8 = "beethoven-o-symphony-n-8-herbert-von-karajan";
-const B9 ="30220921-beethoven-symphony-no.-9-in-d-minor-op.-125-herbert-von-karajan";
+const B9 =
+  "30220921-beethoven-symphony-no.-9-in-d-minor-op.-125-herbert-von-karajan";
 
 export const symphonies: Symphony[] = [
   {
@@ -53,7 +59,7 @@ export const symphonies: Symphony[] = [
     composed: "1799–1800",
     premiere: "2 April 1800, Vienna",
     blurb:
-      "A bold debut that opens off-key — on a dissonant chord far from home — announcing a young composer who has mastered Haydn and Mozart and means to push past them.",
+      "Beethoven's First hews closest of the Nine to the Classical, orderly style of Haydn and Mozart, while its bold dynamics, dissonant opening chord progression, and accelerated 3rd movement Minuet foreshadow his emerging, expressive Romantic style. Note the greater prescence of wind instruments, transitioning from their pastoral supporting role to melodic prominence, possibly influenced by French Revolutionary martial music.",
     audio: archive(
       B1,
       "Beethoven - Symphony no. 1 in C major, Op. 21 (Herbert von Karajan).mp3",
@@ -73,7 +79,7 @@ export const symphonies: Symphony[] = [
     composed: "1801–1802",
     premiere: "5 April 1803, Vienna",
     blurb:
-      "Written the same year as the despairing Heiligenstadt Testament, yet bursting with energy and humour — a defiant answer to his encroaching deafness.",
+      "Written in 1801–02 as Beethoven confronted his growing deafness, the Second still “smiles,” in Berlioz's phrase, while stretching Classical form further: a slow introduction almost three times the length of the First's, one of his longest slow movements, and a true Scherzo in place of the Minuet. Its finale's 149-bar coda swings abruptly between comic and tragic, the kind of innovation that made the Eroica possible.",
     audio: archive(
       B2,
       "Beethoven - Symphony no. 2 in D major, Op. 36 (Herbert von Karajan).mp3",
@@ -94,7 +100,7 @@ export const symphonies: Symphony[] = [
     composed: "1803–1804",
     premiere: "7 April 1805, Vienna",
     blurb:
-      "Once dedicated to Napoleon until he crowned himself emperor, the Eroica doubled the scale of the symphony and opened the Romantic era.",
+      "Once dedicated to Napoleon until Beethoven tore up the title page when he crowned himself Emperor, the Eroica was published “to celebrate the remembrance of a great man” and marked what Beethoven called his “new way.” Its funeral march brought death and commemoration into the symphony for the first time. Listen for the three horns, a first for the symphony, ringing out in the Scherzo's trio.",
     audio: archive(
       B3,
       "Beethoven - Symphony no. 3 in E-flat major, Op. 55 “Eroica” (Herbert von Karajan).mp3",
@@ -114,7 +120,7 @@ export const symphonies: Symphony[] = [
     composed: "1806",
     premiere: "March 1807, Vienna",
     blurb:
-      "Schumann called it “a slender Greek maiden between two Norse giants” — a work of lightness and wit that emerges from a mysterious, shadowed introduction.",
+      "Schumann called it “a slender Greek maiden between two Norse giants”: scored for Beethoven's smallest symphonic orchestra, the Fourth trades the Eroica's struggle for lightness and wit, after an introduction that drifts through B-flat minor and B minor before the home key breaks through. In the finale, a bassoon solo sneaks the theme back into the recapitulation, the so-called “bassoon joke,” ahead of a coda full of comic pauses.",
     audio: archive(
       B4,
       "Beethoven - Symphony no. 4 in B-flat major, Op. 60 (Herbert von Karajan).mp3",
@@ -134,7 +140,7 @@ export const symphonies: Symphony[] = [
     composed: "1804–1808",
     premiere: "22 December 1808, Theater an der Wien",
     blurb:
-      "Four notes — short, short, short, long — become an entire journey from struggle in C minor to blazing triumph in C major.",
+      "Four notes, short, short, short, long, dominate the first movement in what Schindler called “Fate knocks at the door,” and carry the symphony from C minor to C major, with the Scherzo crescendoing into the finale without pause. As the finale breaks through, piccolo, contrabassoon and three trombones enter together, the first time a symphony had combined them.",
     audio: archive(
       B5,
       "Beethoven - Symphony no. 5 in C minor, Op. 67 (Herbert von Karajan).mp3",
@@ -155,7 +161,7 @@ export const symphonies: Symphony[] = [
     composed: "1802–1808",
     premiere: "22 December 1808, Theater an der Wien",
     blurb:
-      "“More the expression of feeling than painting” — brooks, birdsong, a village dance and a thunderstorm, from a composer who found peace in the countryside.",
+      "One of only two symphonies Beethoven named himself, the Pastoral, or “Recollections of Country Life,” is “more the expression of feeling than tone painting,” its five movements titled for scenes from the countryside where he sought peace after his Heiligenstadt despair. By the brook, the flute, oboe and clarinets sing as nightingale, quail and cuckoo, and the timpani hold their fire until the storm.",
     // LP transfer split across its two sides.
     audio: [
       archive(B6, "DG 2535 305•f1.mp3"),
@@ -176,7 +182,7 @@ export const symphonies: Symphony[] = [
     composed: "1811–1812",
     premiere: "8 December 1813, Vienna",
     blurb:
-      "Wagner called it “the apotheosis of the dance.” Its haunting Allegretto was encored at the premiere and has rarely left the repertoire since.",
+      "Premiered at an 1813 charity concert for soldiers wounded in the Napoleonic Wars, the Seventh opens with the longest introduction of any Beethoven symphony, then is driven by a rhythm that rarely lets up: Wagner called it “the apotheosis of the dance.” Its melancholy Allegretto has been a favourite ever since the premiere, where it was encored.",
     audio: archive(B7, "Beethoven • Symphony n° 7 (Herbert von Karajan).mp3"),
     recording: {
       conductor: "Herbert von Karajan",
@@ -194,7 +200,7 @@ export const symphonies: Symphony[] = [
     composed: "1812",
     premiere: "27 February 1814, Vienna",
     blurb:
-      "Beethoven's “little symphony in F” — compact, playful and full of musical jokes, including a ticking second movement often linked to the metronome.",
+      "Beethoven thought his Eighth “much better” than the Seventh, though it “did not create a furor” when the two shared a concert in 1814. Compact, with no slow introduction, it plays like a giant scherzo full of wit. Keep an ear out for the finale's half-step “mistakes,” like a C that lurches to C-sharp, and its timpani tuned in octaves.",
     audio: archive(B8, "Beethoven • Symphony n° 8 (Herbert von Karajan).mp3"),
     recording: {
       conductor: "Herbert von Karajan",
@@ -213,7 +219,7 @@ export const symphonies: Symphony[] = [
     composed: "1822–1824",
     premiere: "7 May 1824, Kärntnertortheater, Vienna",
     blurb:
-      "The first great symphony to bring in voices, setting Schiller's “Ode to Joy.” Completely deaf by then, Beethoven had to be turned to see the audience's applause.",
+      "The culmination of Beethoven's career brings voices into the symphony, setting Schiller's “Ode to Joy” as a theme and variations, and swaps the inner movements so the Scherzo comes second. The finale opens with a “Horror Fanfare” and a recitative in the cellos and basses, until the bass soloist cuts in: “O friends, not these tones!”",
     audio: archive(
       B9,
       "Beethoven, L. van • Symphony no. 9 in D minor op. 125.mp3",
@@ -241,6 +247,10 @@ const recordingArtist = (s: Symphony) =>
     ? `Beethoven · ${s.recording.conductor}, ${s.recording.orchestra}`
     : "Ludwig van Beethoven";
 
+/** Programme notes source: Eastman School of Music's page for this symphony. */
+export const notesSource = (s: Symphony) =>
+  `https://www.esm.rochester.edu/beethoven/symphony-no-${s.number}/`;
+
 export const symphonyTitle = (s: Symphony) =>
   `Symphony No. ${s.number}${s.nickname ? ` “${s.nickname}”` : ""}`;
 
@@ -264,7 +274,14 @@ export const tracks: Track[] = [
   odeToJoyTrack,
   ...symphonies.flatMap((s) =>
     s.audio
-      ? [{ src: s.audio, title: symphonyTitle(s), numeral: s.numeral, artist: recordingArtist(s) }]
+      ? [
+          {
+            src: s.audio,
+            title: symphonyTitle(s),
+            numeral: s.numeral,
+            artist: recordingArtist(s),
+          },
+        ]
       : [],
   ),
 ];

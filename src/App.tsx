@@ -19,7 +19,10 @@ import { pageStyle, useDeck } from "./useDeck.ts";
 import { useGallery } from "./useGallery.ts";
 
 const FADE_MS = 1500;
+// Music waits for the page to settle, so flipping or gliding past several
+// pages doesn't start each one's track.
 const DESKTOP_SETTLE_MS = 400;
+const PHONE_SETTLE_MS = 300;
 
 // Pages: intro, Symphonies I–IX, concerts, then the programme (profile).
 const INTRO_PAGE = 0;
@@ -56,7 +59,7 @@ const App = () => {
   const audioPlayerRef = useRef<AudioPlayerHandle>(null);
   const concertsScrollRef = useRef<HTMLDivElement>(null);
   const playbillScrollRef = useRef<HTMLDivElement>(null);
-  // Mobile symphony sheets scroll their body when it doesn't fit.
+  // Symphony pages scroll when they don't fit (sheet body / whole card).
   const symphonyScrollRefs = useRef<(HTMLDivElement | null)[]>([]);
   const desktop = useIsDesktop();
   const [mode, toggleMode] = useMode();
@@ -127,19 +130,15 @@ const App = () => {
     document.documentElement.classList.toggle("allow-pull-refresh", allowPullRefresh);
   }, [allowPullRefresh]);
 
-  // Music follows the page. Mobile flips switch it at the threshold; on
-  // desktop it waits for the centred card to settle, so gliding past several
-  // cards doesn't start each one.
+  // Music follows the page once it settles (see the *_SETTLE_MS constants).
   useEffect(() => {
     const title = trackTitleForPage(current);
     const track = title && tracks.find((t) => t.title === title);
     if (!track) return;
-    const switchMusic = () => audioPlayerRef.current?.switchTo(track, FADE_MS);
-    if (!desktop) {
-      switchMusic();
-      return;
-    }
-    const timer = setTimeout(switchMusic, DESKTOP_SETTLE_MS);
+    const timer = setTimeout(
+      () => audioPlayerRef.current?.switchTo(track, FADE_MS),
+      desktop ? DESKTOP_SETTLE_MS : PHONE_SETTLE_MS,
+    );
     return () => clearTimeout(timer);
   }, [current, desktop]);
 

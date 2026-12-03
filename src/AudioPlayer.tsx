@@ -539,10 +539,20 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       async (target: Track, fadeMs: number, startTime = 0) => {
         const audio = audioRef.current;
         const current = currentTrackRef.current;
-        if (!audio || !current || current.title === target.title) return;
+        if (!audio || !current) return;
 
+        // Every request cancels the one in flight, so the latest page wins,
+        // including a return to the track that's still playing.
         const id = ++transitionId.current;
         const aborted = () => transitionId.current !== id;
+
+        if (current.title === target.title) {
+          // Possibly mid fade-out towards another track: fade back up.
+          if (!audio.paused) {
+            await fadeVolume(audio, audio.volume, () => volumeFor(target.title), fadeMs, aborted);
+          }
+          return;
+        }
 
         const swapIn = () => {
           const leftAt = partOffset(current, partIndexRef.current) + audio.currentTime;

@@ -10,6 +10,9 @@ export type Place = {
   country?: string;
 };
 
+/** The model couldn't identify the place as a real city or town. */
+export class UnknownPlaceError extends Error {}
+
 export type FoundConcert = {
   title: string;
   date: string; // YYYY-MM-DD
@@ -41,6 +44,11 @@ const reportTool: Anthropic.Tool = {
   input_schema: {
     type: "object",
     properties: {
+      place_found: {
+        type: "boolean",
+        description:
+          "False if the given place isn't a real city or town you can identify (gibberish, a typo you can't resolve, not a place)",
+      },
       concerts: {
         type: "array",
         items: {
@@ -57,8 +65,15 @@ const reportTool: Anthropic.Tool = {
               items: { type: "string" },
               description: "Works on the program, Beethoven first",
             },
-            free: { type: "boolean", description: "Free admission (donations OK)" },
-            price: { ...nullable("string"), description: "e.g. '$25–$80', or null" },
+            free: {
+              type: "boolean",
+              description:
+                "Free admission (donations OK). True whenever the listing shows 'Free' anywhere, including as its price",
+            },
+            price: {
+              ...nullable("string"),
+              description: "e.g. '$25–$80', 'Free', or null if not stated",
+            },
             community: {
               type: "boolean",
               description:
@@ -74,7 +89,7 @@ const reportTool: Anthropic.Tool = {
         },
       },
     },
-    required: ["concerts"],
+    required: ["place_found", "concerts"],
     additionalProperties: false,
   },
 };
@@ -83,15 +98,23 @@ const SYSTEM = `You find upcoming live concerts that include music by Ludwig van
 
 Search the web, then call report_concerts once with what you found.
 
+If the place isn't a real city or town you can identify, don't search: call report_concerts right away with place_found false and an empty list. Otherwise place_found is true, even when no concerts are found.
+
 Priorities:
 - Free and community events matter most: school and university ensembles, youth orchestras, community and amateur groups, church concerts, library series, charity benefits. Search specifically for these.
 - Also include professional orchestras and recitals.
 - Only events within about 50 km of the given place, from today through the next 90 days.
 - Only include an event if a search result actually lists it with a date. Never invent or guess events, dates or venues. url must be the page that lists it.
 - The program must include at least one Beethoven work.
-- free = true only if the listing says free admission, free entry, or donations only.
+- free = true if the listing says free admission, free entry, free event, donations only, or shows "Free" as the price. Otherwise false. Free and community are independent: an event can be both.
 
 Return up to 12 events. An empty list is fine if nothing qualifies.`;
+
+// The model sometimes puts "Free" in price but leaves free false. Only when
+// the price itself is free ("Free (donations welcome)"), not "$10 (students free)".
+const FREE_PRICE = /^\s*(?:free\b|no charge\b|donations?\b|\$0(?:\.00)?\b)/i;
+const normalize = (c: FoundConcert): FoundConcert =>
+  c.price && FREE_PRICE.test(c.price) ? { ...c, free: true } : c;
 
 const isFoundConcert = (c: FoundConcert, today: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(c.date) &&
@@ -140,8 +163,12 @@ export const searchConcerts = async (
         b.type === "tool_use" && b.name === reportTool.name,
     );
     if (report) {
-      const { concerts } = report.input as { concerts: FoundConcert[] };
-      return concerts.filter((c) => isFoundConcert(c, today));
+      const { place_found, concerts } = report.input as {
+        place_found: boolean;
+        concerts: FoundConcert[];
+      };
+      if (!place_found) throw new UnknownPlaceError(place.city);
+      return concerts.filter((c) => isFoundConcert(c, today)).map(normalize);
     }
 
     if (response.stop_reason === "refusal") return [];

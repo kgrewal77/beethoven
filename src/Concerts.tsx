@@ -63,6 +63,8 @@ const Concerts = () => {
         setResults(undefined);
         setUnavailable(place);
       } else {
+        // e.g. a city that wasn't recognised: don't leave old results under it.
+        setResults(undefined);
         setError((e as Error).message);
       }
     } finally {
@@ -120,9 +122,8 @@ const Concerts = () => {
           Encore?
         </h2>
         <p className="mt-4 max-w-xl text-lg text-parchment/70">
-          Discover local performances of Beethoven, support the artists in your
-          community who bring this music to life. With your help, the show can
-          go on.
+          Discover performances of Beethoven's work in your city. Experiencing
+          live orchestra and supporting local artists never goes out of style.
         </p>
 
         <form
@@ -135,7 +136,7 @@ const Concerts = () => {
             placeholder="Enter a city"
             aria-label="City"
             maxLength={80}
-            className="min-w-0 flex-1 rounded-full border border-parchment/20 bg-transparent px-5 py-2 text-sm text-parchment placeholder:text-parchment/60 focus:border-gold focus:outline-none"
+            className="min-w-0 flex-1 basis-60 rounded-full border border-parchment/20 bg-transparent px-5 py-2 text-sm text-parchment placeholder:text-parchment/60 focus:border-gold focus:outline-none"
           />
           <button
             type="submit"
@@ -146,7 +147,9 @@ const Concerts = () => {
             }`}
           >
             {/* The label keeps the button's width; a spinner replaces it while searching. */}
-            <span className={status === "searching" ? "invisible" : undefined}>Search</span>
+            <span className={status === "searching" ? "invisible" : undefined}>
+              Search
+            </span>
             {status === "searching" && (
               <span className="absolute inset-0 flex items-center justify-center">
                 <svg
@@ -155,8 +158,20 @@ const Concerts = () => {
                   className="h-4 w-4 animate-spin motion-reduce:animate-none"
                   fill="none"
                 >
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-                  <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    stroke="currentColor"
+                    strokeOpacity="0.25"
+                    strokeWidth="3"
+                  />
+                  <path
+                    d="M21 12a9 9 0 0 0-9-9"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
                 </svg>
                 <span className="sr-only">Searching</span>
               </span>
@@ -176,7 +191,7 @@ const Concerts = () => {
           <div
             role="radiogroup"
             aria-label="Filter concerts"
-            className="mt-6 flex gap-2 font-sans text-sm"
+            className="mt-6 flex flex-wrap gap-2 font-sans text-sm"
           >
             {FILTERS.map((f) => (
               <button

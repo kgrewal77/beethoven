@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 
 const GITHUB_URL = "https://github.com/kgrewal77";
 const LINKEDIN_URL = "https://linkedin.com/in/kabir-grewal-9b8b8a10a";
@@ -12,26 +12,26 @@ type Props = {
 
 const acts = [
   {
-    act: "Mov. III",
-    title: "Senior Software Engineer / Team Lead",
+    act: "Mvt. III",
+    title: "Senior Software Engineer",
     where: "CVS Aetna · Denver",
     when: "2021 – present",
-    note: "Leads a healthcare search and enrollment platform through a major Medicaid launch: micro frontends, CI/CD, accessibility, and mentoring.",
+    note: "Team Lead on a healthcare search and enrollment platform through a major feature launch: micro frontends, CI/CD, accessibility, and mentoring.",
     now: true,
   },
   {
-    act: "Mov. II",
+    act: "Mvt. II",
     title: "Senior Analyst",
     where: "Deloitte · Denver",
     when: "2019 – 2021",
-    note: "Data pipelines and reporting that turned enterprise noise into signal for hardware test results.",
+    note: "Data pipelines and reporting that converted test results into patterns for executive-level dashboards.",
   },
   {
-    act: "Mov. I",
+    act: "Mvt. I",
     title: "Co-op Placement",
     where: "Bank of America, CGI, Bonfire, Viryl Technologies · Toronto",
     when: "2014 – 2019",
-    note: "Startups to large banks: new stacks, short cycles, real features.",
+    note: "2 years at startups, mid-size consultant agenciesm, and large banks. Quick onboarding to make big impact, stellar reviews.",
   },
   {
     act: "Prelude in",
@@ -64,7 +64,66 @@ const Ornament = () => (
   </div>
 );
 
-const SmallCaps = ({ children }: { children: React.ReactNode }) => (
+/**
+ * A <dd> as wide as its longest line. A wrapped box otherwise keeps the full
+ * available width, leaving a gap between the dot leader and right-aligned text.
+ */
+const ShrinkDd = ({ children }: { children: ReactNode }) => {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const dd = ref.current;
+    const row = dd?.parentElement;
+    if (!dd || !row) return;
+    const fit = () => {
+      dd.style.width = "";
+      // Measure the item spans only: the spaces between them can report a
+      // width at a line end in some browsers, which would block the shrink.
+      // Group into lines by vertical overlap (subpixel tops differ on zoom).
+      const lines: { top: number; bottom: number; left: number; right: number }[] = [];
+      for (const el of dd.children) {
+        for (const r of el.getClientRects()) {
+          if (!r.width) continue;
+          const mid = (r.top + r.bottom) / 2;
+          const line = lines.find((l) => mid > l.top && mid < l.bottom);
+          if (line) {
+            line.left = Math.min(line.left, r.left);
+            line.right = Math.max(line.right, r.right);
+          } else {
+            lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+          }
+        }
+      }
+      const widest = Math.max(0, ...lines.map((l) => l.right - l.left));
+      // Rects include the gallery/deck scale transform; convert to layout px.
+      // Computed width is unrounded (offsetWidth rounds, and a box even a
+      // fraction too narrow wraps). Skip when it already fits on one line.
+      const rendered = dd.getBoundingClientRect().width;
+      const layout = parseFloat(getComputedStyle(dd).width);
+      const needed = (widest * layout) / rendered;
+      if (widest > 0 && needed < layout - 1) {
+        dd.style.width = `${Math.ceil(needed) + 1}px`;
+      }
+    };
+    fit();
+    // Observe the row, not the dd: setting the dd's width would re-trigger.
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    // Re-fit when a web font swaps in: the row's size doesn't change then.
+    document.fonts?.ready.then(fit);
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => {
+      ro.disconnect();
+      document.fonts?.removeEventListener("loadingdone", fit);
+    };
+  }, []);
+  return (
+    <dd ref={ref} className="text-right text-ink/80 max-[380px]:text-left">
+      {children}
+    </dd>
+  );
+};
+
+const SmallCaps = ({ children }: { children: ReactNode }) => (
   <p className="font-sans text-[10px] uppercase tracking-[0.35em] text-ink/60">
     {children}
   </p>
@@ -156,11 +215,6 @@ const Playbill = ({ variant, scrollRef }: Props) => {
                       </div>
                       <p className="mt-0.5 font-sans text-xs uppercase tracking-widest text-ink/60">
                         {a.where}
-                        {"now" in a && (
-                          <span className="ml-2 bg-ink px-1.5 py-0.5 text-[9px] text-gold">
-                            Now playing
-                          </span>
-                        )}
                       </p>
                       {"note" in a && (
                         <p className="mt-1.5 font-serif text-base leading-snug text-ink/80">
@@ -174,18 +228,28 @@ const Playbill = ({ variant, scrollRef }: Props) => {
                 <Ornament />
 
                 <SmallCaps>The Orchestra</SmallCaps>
-                <dl className="mt-3 space-y-1.5">
+                <dl className="mt-3 space-y-1.5 max-[380px]:space-y-3">
                   {orchestra.map((o) => (
                     <div
                       key={o.section}
-                      className="flex items-baseline gap-2 font-serif text-base"
+                      className="flex items-baseline gap-2 font-serif text-base max-[380px]:flex-col max-[380px]:gap-0"
                     >
                       <dt className="shrink-0 italic">{o.section}</dt>
                       <span
                         aria-hidden
-                        className="min-w-4 flex-1 border-b border-dotted border-ink/40"
+                        className="min-w-[clamp(1rem,3vw,3rem)] flex-1 border-b border-dotted border-ink/40 max-[380px]:hidden"
                       />
-                      <dd className="text-right text-ink/80">{o.players}</dd>
+                      <ShrinkDd>
+                        {/* Each skill stays whole; lines break only after a "·". */}
+                        {o.players.split(" · ").map((p, i, all) => (
+                          <Fragment key={p}>
+                            <span className="whitespace-nowrap">
+                              {p}
+                              {i < all.length - 1 && " ·"}
+                            </span>{" "}
+                          </Fragment>
+                        ))}
+                      </ShrinkDd>
                     </div>
                   ))}
                 </dl>

@@ -1,7 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClaudeClient } from "./claudeClient.ts";
-import { searchConcerts, type FoundConcert, type Place } from "./concertSearch.ts";
+import {
+  searchConcerts,
+  UnknownPlaceError,
+  type FoundConcert,
+  type Place,
+} from "./concertSearch.ts";
 
 export type ConcertsResponse = {
   source: "ai";
@@ -16,12 +21,21 @@ const SEARCHES_PER_HOUR = 10;
 
 // In-memory: correct as long as one server instance runs (Cloud Run is
 // deployed with --max-instances 1). Use a shared store to scale out.
-const cache = new Map<string, { at: number; concerts: FoundConcert[] }>();
+// unknown: the place wasn't recognised (cached too, so repeats aren't billed).
+const cache = new Map<
+  string,
+  { at: number; concerts: FoundConcert[]; unknown?: boolean }
+>();
 const inflight = new Map<string, Promise<FoundConcert[]>>();
 const hits = new Map<string, number[]>();
 
 const clean = (v: string | null, max: number) =>
   v?.replace(/[^\p{L}\p{M}\s.'-]/gu, "").trim().slice(0, max) || undefined;
+
+const unknownPlace = (res: ServerResponse, city: string) =>
+  send(res, 422, {
+    error: `We couldn't find a city called "${city}". Check the spelling, or try a nearby larger city.`,
+  });
 
 const send = (res: ServerResponse, status: number, body: unknown) => {
   res.statusCode = status;
@@ -67,13 +81,16 @@ export const concertsApi = () => {
       region: clean(url.searchParams.get("region"), 80),
       country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
     };
-    if (!place.city) return send(res, 400, { error: "city is required" });
+    if (!place.city) {
+      return send(res, 400, { error: "Please enter a city name." });
+    }
 
     const label = [place.city, place.region, place.country].filter(Boolean).join(", ");
     const key = label.toLowerCase();
 
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) {
+      if (hit.unknown) return unknownPlace(res, place.city);
       return send(res, 200, {
         source: "ai", place: label, cached: true, concerts: hit.concerts,
       } satisfies ConcertsResponse);
@@ -89,6 +106,12 @@ export const concertsApi = () => {
           cache.set(key, { at: Date.now(), concerts });
           return concerts;
         })
+        .catch((error) => {
+          if (error instanceof UnknownPlaceError) {
+            cache.set(key, { at: Date.now(), concerts: [], unknown: true });
+          }
+          throw error;
+        })
         .finally(() => inflight.delete(key));
       inflight.set(key, job);
     }
@@ -99,6 +122,7 @@ export const concertsApi = () => {
         source: "ai", place: label, cached: false, concerts,
       } satisfies ConcertsResponse);
     } catch (error) {
+      if (error instanceof UnknownPlaceError) return unknownPlace(res, place.city);
       // Any 5xx (including the spend limit being hit) makes the browser
       // show pre-filled searches on other sites instead.
       if (error instanceof Anthropic.RateLimitError) {
