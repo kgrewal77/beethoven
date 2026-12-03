@@ -42,7 +42,7 @@ const IntroSlide = ({ variant }: Props) => {
       />
 
       <h1 className="relative px-6 text-center font-serif text-6xl leading-[0.95] font-medium text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] md:text-8xl lg:text-9xl">
-        Chords to Transcend Musical Eras To
+        Bold Chords to Transcend Musical Eras To
       </h1>
 
       <a

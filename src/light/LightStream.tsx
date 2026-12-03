@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import Chat from "./Chat.tsx";
-import { loadYouTubeApi } from "./youtubeApi.ts";
 import { emojiIcon, setFavicon } from "../favicon.ts";
+import Chat from "./Chat.tsx";
 import styles from "./LightStream.module.css";
+import { loadYouTubeApi } from "./youtubeApi.ts";
 
 const VIDEO_ID = "x4AR7BuYwgQ";
 const VIDEO_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
@@ -13,9 +13,22 @@ const SKIP_SECONDS = 30;
 
 // Shown as video-style tags under the bio.
 const SKILLS = [
-  "React", "TypeScript", "Redux", "Node.js", "GraphQL", "Python", "SQL",
-  "AWS", "Docker", "CI/CD", "Playwright", "A11y", "Micro Frontends",
-  "Claude & AI tooling", "Mentoring", "Hiring",
+  "React",
+  "TypeScript",
+  "Redux",
+  "Node.js",
+  "GraphQL",
+  "Python",
+  "SQL",
+  "AWS",
+  "Docker",
+  "CI/CD",
+  "Playwright",
+  "A11y",
+  "Micro Frontends",
+  "Claude & AI tooling",
+  "Mentoring",
+  "Hiring",
 ] as const;
 const GITHUB_URL = "https://github.com/kgrewal77";
 const LINKEDIN_URL = "https://linkedin.com/in/kabir-grewal-9b8b8a10a";
@@ -24,9 +37,10 @@ const LINKEDIN_URL = "https://linkedin.com/in/kabir-grewal-9b8b8a10a";
  * Autoplays (with sound) only once the visitor has agreed to sound: the music
  * popup's Yes, or pressing play on either player. Otherwise it waits for play.
  */
-const embedSrc = (autoplay: boolean) => {
+const embedSrc = (autoplay: boolean, start: number) => {
   const params = new URLSearchParams({
     autoplay: autoplay ? "1" : "0",
+    ...(start > 0 && { start: String(Math.floor(start)) }), // resume point
     loop: "1",
     playlist: VIDEO_ID, // loop only works with a playlist of the same video
     controls: "1",
@@ -36,6 +50,27 @@ const embedSrc = (autoplay: boolean) => {
   });
   // Privacy-enhanced embed: no YouTube cookies until the visitor presses play.
   return `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?${params}`;
+};
+
+// Where the video was left, so switching modes (or a return visit) resumes it.
+const POSITION_KEY = "stream:position";
+const POSITION_SAVE_MS = 5000;
+
+const loadPosition = () => {
+  try {
+    const t = Number(localStorage.getItem(POSITION_KEY));
+    return Number.isFinite(t) && t > 0 ? t : 0;
+  } catch {
+    return 0;
+  }
+};
+
+const savePosition = (t: number) => {
+  try {
+    localStorage.setItem(POSITION_KEY, String(Math.floor(t)));
+  } catch {
+    // storage blocked: resumes from the start instead
+  }
 };
 
 type Props = {
@@ -48,7 +83,7 @@ type Props = {
 /** Light mode: one-screen pixel "live stream" — chat left, video and credits right. */
 const LightStream = ({ autoplay, onPlay }: Props) => {
   // Fixed at mount: changing src would reload the video.
-  const [src] = useState(() => embedSrc(autoplay));
+  const [src] = useState(() => embedSrc(autoplay, loadPosition()));
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   // Phones: swap the credit + chat for the bio panel, and back.
@@ -58,7 +93,9 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
   const swapBio = (show: boolean) => {
     setShowBio(show);
     // Keep keyboard focus on the matching button once it's visible.
-    requestAnimationFrame(() => (show ? toStreamRef : toBioRef).current?.focus());
+    requestAnimationFrame(() =>
+      (show ? toStreamRef : toBioRef).current?.focus(),
+    );
   };
   const onPlayRef = useRef(onPlay);
   useEffect(() => {
@@ -70,6 +107,7 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
 
   useEffect(() => {
     let cancelled = false;
+    let stopSaving = () => {};
     const ms = "mediaSession" in navigator ? navigator.mediaSession : undefined;
     const actions: MediaSessionAction[] = [
       "play",
@@ -80,7 +118,10 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
       "previoustrack",
       "nexttrack",
     ];
-    const setAction = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+    const setAction = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null,
+    ) => {
       try {
         ms?.setActionHandler(action, handler);
       } catch {
@@ -95,13 +136,37 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
           onStateChange: (e) => {
             if (cancelled) return;
             if (e.data === YT.PlayerState.PLAYING) onPlayRef.current();
-            if (ms && (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.PAUSED)) {
-              ms.playbackState = e.data === YT.PlayerState.PLAYING ? "playing" : "paused";
+            if (
+              ms &&
+              (e.data === YT.PlayerState.PLAYING ||
+                e.data === YT.PlayerState.PAUSED)
+            ) {
+              ms.playbackState =
+                e.data === YT.PlayerState.PLAYING ? "playing" : "paused";
               syncPosition();
             }
           },
         },
       });
+
+      // Remember the spot every few seconds, when the page is hidden, and on
+      // switching back to dark mode (the API caches the last reported time,
+      // so it still reads after the iframe is gone).
+      const save = () => {
+        const t =
+          typeof player.getCurrentTime === "function"
+            ? player.getCurrentTime()
+            : 0;
+        if (t > 0) savePosition(t);
+      };
+      const timer = setInterval(save, POSITION_SAVE_MS);
+      window.addEventListener("pagehide", save);
+      stopSaving = () => {
+        save();
+        clearInterval(timer);
+        window.removeEventListener("pagehide", save);
+      };
+
       if (!ms) return;
 
       const syncPosition = () => {
@@ -147,6 +212,7 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
     // No player.destroy(): it would remove the iframe React owns.
     return () => {
       cancelled = true;
+      stopSaving();
       for (const action of actions) setAction(action, null);
       if (ms) ms.metadata = null;
     };
@@ -200,7 +266,10 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
             About me
           </button>
         </div>
-        <section className={`${styles.pixel} ${styles.about}`} aria-label="About the streamer">
+        <section
+          className={`${styles.pixel} ${styles.about}`}
+          aria-label="About the streamer"
+        >
           <button
             ref={toStreamRef}
             className={`${styles.bioToggle} ${styles.backToStream}`}
@@ -211,7 +280,9 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
           <div className={styles.aboutHead}>
             <div>
               <h2>About Kabir Grewal</h2>
-              <p className={styles.role}>Senior Software Engineer · Team Lead · Denver, CO</p>
+              <p className={styles.role}>
+                Senior Software Engineer · Team Lead · Denver, CO
+              </p>
             </div>
             <div className={styles.socials}>
               <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
@@ -235,20 +306,22 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
           </ul>
           <dl className={styles.panels}>
             <div>
-              <dt>Now streaming</dt>
-              <dd>Sr. SWE / Team Lead @ CVS Aetna · 2021–now</dd>
+              <dt>Now Streaming</dt>
+              <dd>Sr. SWE / Team Lead @ CVS Aetna · 2021 – now</dd>
             </div>
             <div>
-              <dt>Past stream</dt>
-              <dd>Senior Analyst @ Deloitte · 2019–21</dd>
+              <dt>Past Stream</dt>
+              <dd>Senior Analyst @ Deloitte · 2019 – 21</dd>
             </div>
             <div>
-              <dt>Past streams</dt>
-              <dd>Co-ops @ Bank of America, CGI, Bonfire, Viryl · 2014–19</dd>
+              <dt>Past Stream</dt>
+              <dd>Co-ops @ Bank of America, CGI, Bonfire, Viryl · 2014 – 19</dd>
             </div>
             <div>
               <dt>Origin</dt>
-              <dd>Computer Science (minor Political Science), Waterloo, 2019</dd>
+              <dd>
+                Computer Science (minor Political Science), Waterloo, 2019
+              </dd>
             </div>
           </dl>
         </section>

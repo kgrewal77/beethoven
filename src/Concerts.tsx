@@ -101,13 +101,18 @@ const Concerts = () => {
       .sort((a, b) => a.date.localeCompare(b.date)) ?? [];
 
   const busy = status !== "idle";
+  // Before any search the form sits in the middle of the page (tall screens);
+  // once a search starts it moves to the top to make room for results.
+  const searched = busy || !!results || !!error || !!unavailable;
 
   return (
     <section
       id="concerts"
-      className="min-h-full bg-ink-2 px-10 pt-28 pb-48 md:px-24 md:pb-40"
+      className="flex min-h-full flex-col bg-ink-2 px-10 pt-28 pb-48 md:px-24 md:pb-40"
     >
-      <div className="mx-auto max-w-4xl">
+      {/* my-auto centres when there's room and falls back to the top when
+          the content is taller than the page, so nothing gets cut off. */}
+      <div className={`mx-auto w-full max-w-4xl ${searched ? "" : "my-auto"}`}>
         <p className="font-sans text-xs uppercase tracking-[0.35em] text-gold">
           Live
         </p>

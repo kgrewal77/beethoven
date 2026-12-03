@@ -84,13 +84,15 @@ const Playbill = ({ variant, scrollRef }: Props) => {
     >
       <div
         ref={scrollRef}
-        className={`h-full overflow-y-auto overscroll-contain px-4 md:px-10 ${
+        className={`flex h-full flex-col overflow-y-auto overscroll-contain px-4 md:px-10 ${
           variant === "card" ? "py-8" : "pt-20 pb-44 md:pb-32"
         }`}
         style={{ touchAction: "pan-y" }}
       >
         {/* The programme: parchment paper, double gold frame */}
-        <article className="mx-auto max-w-5xl bg-parchment p-2 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+        {/* my-auto: vertically centred when it fits, top-aligned (and
+            scrollable) when it doesn't. */}
+        <article className="mx-auto my-auto w-full max-w-5xl shrink-0 bg-parchment p-2 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
           <div className="border border-gold p-1">
             <div className="grid border-2 border-gold md:grid-cols-2">
               {/* Cover */}
