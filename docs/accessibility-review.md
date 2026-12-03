@@ -29,9 +29,9 @@ Structure and behaviour are solid; colour contrast is the main failure, plus a f
 | # | Issue | Severity | Where | Fix |
 | --- | --- | --- | --- | --- |
 | 1 | Colour contrast below 4.5:1 for small text | Serious | See table below | Darker/brighter shades of the same hues |
-| 2 | Nav buttons' accessible names don't include the visible numeral | Serious | Page nav, [App.tsx](../src/App.tsx) | Name them e.g. "II, Symphony No. 2" |
-| 3 | Credit link distinguished by colour only | Serious | Light mode credit, [LightStream.tsx](../src/light/LightStream.tsx) | Underline it |
-| 4 | Auto-updating chat has no pause; chat area not keyboard-scrollable | Serious | [Chat.tsx](../src/light/Chat.tsx) | Pause button; `tabIndex={0}` + label on the scroll area |
+| 2 | Nav buttons' accessible names don't include the visible numeral | Serious | Page nav, [App.tsx](../src/views/App.tsx) | Name them e.g. "II, Symphony No. 2" |
+| 3 | Credit link distinguished by colour only | Serious | Light mode credit, [LightStream.tsx](../src/views/light/LightStream.tsx) | Underline it |
+| 4 | Auto-updating chat has no pause; chat area not keyboard-scrollable | Serious | [Chat.tsx](../src/views/light/Chat.tsx) | Pause button; `tabIndex={0}` + label on the scroll area |
 | 5 | Content outside landmarks; missing headings | Moderate | Music player, consent popup, light mode | Wrap in labelled regions; add headings |
 | 6 | Small tap targets | Minor | Page nav numerals (~28px wide) | Optional: widen to ~40px on phones |
 

@@ -1,4 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { fittedWidth, widestLine } from "../../helpers/lines.ts";
+import { content } from "../../helpers/content.ts";
 
 const GITHUB_URL = "https://github.com/kgrewal77";
 const LINKEDIN_URL = "https://linkedin.com/in/kabir-grewal-9b8b8a10a";
@@ -10,50 +12,10 @@ type Props = {
   scrollRef?: Ref<HTMLDivElement>;
 };
 
-const acts = [
-  {
-    act: "Mvt. III",
-    title: "Senior Software Engineer",
-    where: "CVS Aetna · Denver",
-    when: "2021 – present",
-    note: "Team Lead on a healthcare search and enrollment platform through a major feature launch: micro frontends, CI/CD, accessibility, and mentoring.",
-    now: true,
-  },
-  {
-    act: "Mvt. II",
-    title: "Senior Analyst",
-    where: "Deloitte · Denver",
-    when: "2019 – 2021",
-    note: "Data pipelines and reporting that converted test results into patterns for executive-level dashboards.",
-  },
-  {
-    act: "Mvt. I",
-    title: "Co-op Placement",
-    where: "Bank of America, CGI, Bonfire, Viryl Technologies · Toronto",
-    when: "2014 – 2019",
-    note: "2 years at startups, mid-size consultant agenciesm, and large banks. Quick onboarding to make big impact, stellar reviews.",
-  },
-  {
-    act: "Prelude in",
-    title: "Computer Science Major, Political Science Minor",
-    where: "Waterloo",
-    when: "2019",
-  },
-] as const;
-
-const orchestra = [
-  { section: "Strings", players: "React · TypeScript · Redux Toolkit" },
-  { section: "Brass", players: "Node.js · GraphQL · REST · Python · SQL" },
-  { section: "Percussion", players: "AWS · Docker · CI/CD · GitHub Actions" },
-  {
-    section: "Woodwinds",
-    players: "Playwright · Jest/RTL · A11y · Micro Frontends",
-  },
-  {
-    section: "Conducting",
-    players: "Planning · Mentoring · Hiring · Cross-team coordination",
-  },
-] as const;
+// The acts (education as the Prelude) and the orchestra (skills) are copy.
+const copy = content.programme;
+const acts: { act: string; title: string; where: string; when: string; note?: string }[] =
+  copy.acts;
 
 /** A gold ornament between sections: rule, diamond, rule. */
 const Ornament = () => (
@@ -78,31 +40,14 @@ const ShrinkDd = ({ children }: { children: ReactNode }) => {
       dd.style.width = "";
       // Measure the item spans only: the spaces between them can report a
       // width at a line end in some browsers, which would block the shrink.
-      // Group into lines by vertical overlap (subpixel tops differ on zoom).
-      const lines: { top: number; bottom: number; left: number; right: number }[] = [];
-      for (const el of dd.children) {
-        for (const r of el.getClientRects()) {
-          if (!r.width) continue;
-          const mid = (r.top + r.bottom) / 2;
-          const line = lines.find((l) => mid > l.top && mid < l.bottom);
-          if (line) {
-            line.left = Math.min(line.left, r.left);
-            line.right = Math.max(line.right, r.right);
-          } else {
-            lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
-          }
-        }
-      }
-      const widest = Math.max(0, ...lines.map((l) => l.right - l.left));
-      // Rects include the gallery/deck scale transform; convert to layout px.
-      // Computed width is unrounded (offsetWidth rounds, and a box even a
-      // fraction too narrow wraps). Skip when it already fits on one line.
-      const rendered = dd.getBoundingClientRect().width;
-      const layout = parseFloat(getComputedStyle(dd).width);
-      const needed = (widest * layout) / rendered;
-      if (widest > 0 && needed < layout - 1) {
-        dd.style.width = `${Math.ceil(needed) + 1}px`;
-      }
+      const rects = [...dd.children].flatMap((el) => [...el.getClientRects()]);
+      const width = fittedWidth(
+        widestLine(rects),
+        dd.getBoundingClientRect().width,
+        // Unrounded (offsetWidth rounds, and a box a fraction too narrow wraps).
+        parseFloat(getComputedStyle(dd).width),
+      );
+      if (width !== null) dd.style.width = `${width}px`;
     };
     fit();
     // Observe the row, not the dd: setting the dd's width would re-trigger.
@@ -134,7 +79,7 @@ const Playbill = ({ variant, scrollRef }: Props) => {
   // No slide card behind it: the programme sits straight on the page.
   return (
     <section
-      aria-label="Programme: Kabir Grewal"
+      aria-label={copy.label}
       className="relative h-full overflow-hidden"
     >
       <div
@@ -154,38 +99,36 @@ const Playbill = ({ variant, scrollRef }: Props) => {
             <div className="grid border-2 border-gold md:grid-cols-2">
               {/* Cover */}
               <div className="flex flex-col items-center justify-center px-6 py-8 text-center md:border-r md:border-gold/60 md:px-10 md:py-12">
-                <SmallCaps>2026-27 Season</SmallCaps>
+                <SmallCaps>{copy.season}</SmallCaps>
                 <Ornament />
                 <p className="font-serif text-lg italic text-ink/70">
-                  presenting
+                  {copy.presenting}
                 </p>
                 <h2 className="mt-2 font-serif text-5xl leading-none font-semibold md:text-7xl">
-                  Kabir Grewal
+                  {copy.name}
                 </h2>
-                <p className="mt-4 font-serif text-lg italic text-ink/70">as</p>
+                <p className="mt-4 font-serif text-lg italic text-ink/70">{copy.as}</p>
                 <p className="mt-2 font-serif text-2xl md:text-3xl">
-                  Senior Software Engineer
+                  {copy.role}
                 </p>
                 <p className="mt-3 font-sans text-xs uppercase tracking-[0.25em] text-ink/60">
-                  Since 2014
+                  {copy.since}
                 </p>
                 <Ornament />
                 <p className="max-w-sm font-serif text-base leading-relaxed text-ink/80">
-                  Technical lead shipping production systems in regulated,
-                  high-velocity environments. Simplifies architecture, mentors
-                  engineers, and carries work from requirements to production.
+                  {copy.summary}
                 </p>
                 <p className="mt-6 font-sans text-[11px] uppercase tracking-[0.25em] text-ink/60">
-                  Denver, Colorado · Open to remote or relocation
+                  {copy.location}
                 </p>
-                <nav aria-label="Profiles" className="mt-6 flex gap-3">
+                <nav aria-label={copy.profilesLabel} className="mt-6 flex gap-3">
                   <a
                     href={GITHUB_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="border border-ink px-4 py-2 font-sans text-xs uppercase tracking-widest transition-colors hover:bg-ink hover:text-gold"
                   >
-                    GitHub ↗
+                    {copy.github}
                   </a>
                   <a
                     href={LINKEDIN_URL}
@@ -193,14 +136,14 @@ const Playbill = ({ variant, scrollRef }: Props) => {
                     rel="noopener noreferrer"
                     className="border border-ink px-4 py-2 font-sans text-xs uppercase tracking-widest transition-colors hover:bg-ink hover:text-gold"
                   >
-                    LinkedIn ↗
+                    {copy.linkedin}
                   </a>
                 </nav>
               </div>
 
               {/* Inside: the acts (education as the Prelude), the orchestra */}
               <div className="border-t border-gold/60 px-6 py-8 md:border-t-0 md:px-10 md:py-12">
-                <SmallCaps>Movements</SmallCaps>
+                <SmallCaps>{copy.movementsHeading}</SmallCaps>
                 <ol className="mt-4 space-y-5">
                   {acts.map((a) => (
                     <li key={a.act}>
@@ -216,7 +159,7 @@ const Playbill = ({ variant, scrollRef }: Props) => {
                       <p className="mt-0.5 font-sans text-xs uppercase tracking-widest text-ink/60">
                         {a.where}
                       </p>
-                      {"note" in a && (
+                      {a.note && (
                         <p className="mt-1.5 font-serif text-base leading-snug text-ink/80">
                           {a.note}
                         </p>
@@ -227,9 +170,9 @@ const Playbill = ({ variant, scrollRef }: Props) => {
 
                 <Ornament />
 
-                <SmallCaps>The Orchestra</SmallCaps>
+                <SmallCaps>{copy.orchestraHeading}</SmallCaps>
                 <dl className="mt-3 space-y-1.5 max-[380px]:space-y-3">
-                  {orchestra.map((o) => (
+                  {copy.orchestra.map((o) => (
                     <div
                       key={o.section}
                       className="flex items-baseline gap-2 font-serif text-base max-[380px]:flex-col max-[380px]:gap-0"
@@ -241,7 +184,7 @@ const Playbill = ({ variant, scrollRef }: Props) => {
                       />
                       <ShrinkDd>
                         {/* Each skill stays whole; lines break only after a "·". */}
-                        {o.players.split(" · ").map((p, i, all) => (
+                        {o.players.map((p, i, all) => (
                           <Fragment key={p}>
                             <span className="whitespace-nowrap">
                               {p}

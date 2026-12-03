@@ -1,0 +1,40 @@
+{
+  "siteTitle": "Beethoven",
+  "documentTitle": {
+    "dark": "Beethoven's Symphonies",
+    "light": "Beethoven's Beats"
+  },
+  "modeToggle": {
+    "toLight": "Light Mode",
+    "toDark": "Dark Mode",
+    "toLightLabel": "Switch to light mode",
+    "toDarkLabel": "Switch to dark mode"
+  },
+  "nav": {
+    "label": "Pages",
+    "home": "Home",
+    "symphonyLabel": "{numeral}, {title}",
+    "live": "Live",
+    "bio": "Bio",
+    "bioLabel": "Bio: programme about the engineer"
+  },
+  "intro": {
+    "label": "Introduction",
+    "portraitAlt": "Portrait of Beethoven holding the manuscript of the Missa solemnis, by Joseph Karl Stieler, 1820",
+    "headline": "Chill Chords to Compose To",
+    "portraitCredit": "Joseph Karl Stieler, 1820 ↗"
+  },
+  "player": {
+    "consentLabel": "Background music",
+    "consentQuestion": "Play background music?",
+    "yes": "Yes",
+    "no": "No",
+    "label": "Music player",
+    "play": "Play",
+    "pause": "Pause",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volumeFor": "Volume for {title}",
+    "seek": "Seek"
+  }
+}

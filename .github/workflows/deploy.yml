@@ -1,4 +1,5 @@
-# Lint and build every push and pull request; deploy main to Cloud Run.
+# Lint, test, build and axe-check every push and pull request; deploy main
+# to Cloud Run only when all of them pass.
 # No stored secrets: GitHub's OIDC token is exchanged for short-lived Google
 # credentials (Google workload identity federation). Setup: DEPLOY.md.
 name: Deploy
@@ -19,7 +20,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run a11y
 
   deploy:
     needs: check

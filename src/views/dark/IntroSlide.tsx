@@ -1,6 +1,10 @@
 // Joseph Karl Stieler, "Beethoven mit dem Manuskript der Missa solemnis"
 // (1820). Public domain, via Wikimedia Commons. Local copies in public/images:
 // full 1920px (~1.6 MB) for desktop, 900px q72 (~150 KB) for phones/tablets.
+import { content } from "../../helpers/content.ts";
+
+const copy = content.common.intro;
+
 const PORTRAIT = "/images/beethoven-stieler.jpg";
 const PORTRAIT_MOBILE = "/images/beethoven-stieler-mobile.jpg";
 const SOURCE =
@@ -20,7 +24,7 @@ const IntroSlide = ({ variant }: Props) => {
 
   return (
     <section
-      aria-label="Introduction"
+      aria-label={copy.label}
       className={`relative flex h-full items-center justify-center overflow-hidden bg-ink ${shape}`}
     >
       <picture>
@@ -29,7 +33,7 @@ const IntroSlide = ({ variant }: Props) => {
         <source media="(max-width: 1023px)" srcSet={PORTRAIT_MOBILE} />
         <img
           src={PORTRAIT}
-          alt="Portrait of Beethoven holding the manuscript of the Missa solemnis, by Joseph Karl Stieler, 1820"
+          alt={copy.portraitAlt}
           className="absolute inset-0 h-full w-full object-cover object-[50%_22%]"
           fetchPriority="high"
           draggable={false}
@@ -41,8 +45,8 @@ const IntroSlide = ({ variant }: Props) => {
         className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.25),rgba(0,0,0,0.7))]"
       />
 
-      <h2 className="relative px-6 text-center font-serif text-6xl leading-[0.95] font-medium text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] md:text-8xl lg:text-9xl">
-        Chill Chords to Compose To
+      <h2 className="relative px-6 text-center font-serif text-6xl leading-[0.95] hyphens-auto max-[379px]:text-5xl font-medium text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] md:text-8xl lg:text-9xl">
+        {copy.headline}
       </h2>
 
       <a
@@ -53,7 +57,7 @@ const IntroSlide = ({ variant }: Props) => {
           variant === "card" ? "bottom-5" : "bottom-40 md:bottom-28"
         }`}
       >
-        Joseph Karl Stieler, 1820 ↗
+        {copy.portraitCredit}
       </a>
 
       <div

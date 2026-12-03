@@ -172,8 +172,10 @@
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
   font-family: inherit;
   display: flex;
+  flex-wrap: wrap; /* buttons drop below the question on narrow screens */
   align-items: center;
   gap: 0.9rem;
+  max-width: calc(100vw - 2rem);
   animation: consentIn 0.2s ease-out;
 }
 
@@ -198,7 +200,6 @@
 .consentText {
   margin: 0;
   font-size: 0.9rem;
-  white-space: nowrap;
 }
 
 .consentActions {

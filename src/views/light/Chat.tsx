@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { makeMessage, makeReaction, makeUsers, type ChatUser } from "./chatData.ts";
-import { createRng, seedFromUrl } from "./rng.ts";
+import { makeMessage, makeReaction, makeUsers, type ChatUser } from "../../helpers/chatData.ts";
+import { createRng, seedFromUrl } from "../../helpers/rng.ts";
 import styles from "./LightStream.module.css";
+import { content, format } from "../../helpers/content.ts";
+
+const copy = content.chat;
 
 type Line = { id: number; user: ChatUser; text: string };
 
 // Oldest lines drop off past this (plenty for even very tall screens).
 const MAX_LINES = 1000;
 const PREFILL = 12;
-const YOU: ChatUser = { name: "you", color: "#b3302b" };
+const YOU: ChatUser = { name: copy.you, color: "#b3302b" };
 // Chat reacts when the visitor wrote over half of the latest lines (~one screen).
 const RECENT = 20;
 
@@ -115,11 +118,11 @@ const Chat = () => {
   };
 
   return (
-    <aside className={`${styles.pixel} ${styles.chat}`} aria-label="Stream chat">
+    <aside className={`${styles.pixel} ${styles.chat}`} aria-label={copy.heading}>
       <div className={styles.chatHead}>
-        <span>Stream chat</span>
+        <span>{copy.heading}</span>
         <span className={styles.chatHeadRight}>
-          <span className={styles.viewers} aria-label={`${viewers} viewers`}>
+          <span className={styles.viewers} aria-label={format(copy.viewers, { count: viewers })}>
             {viewers}
           </span>
           <button
@@ -128,7 +131,7 @@ const Chat = () => {
             aria-pressed={paused}
             onClick={() => setPaused((p) => !p)}
           >
-            {paused ? "Resume" : "Pause"}
+            {paused ? copy.resume : copy.pause}
           </button>
         </span>
       </div>
@@ -137,7 +140,7 @@ const Chat = () => {
         className={styles.lines}
         aria-live="off"
         role="region"
-        aria-label="Chat messages"
+        aria-label={copy.messagesLabel}
         tabIndex={0}
       >
         {lines.map((l) => (
@@ -150,12 +153,12 @@ const Chat = () => {
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Say something..."
-          aria-label="Chat message"
+          placeholder={copy.inputPlaceholder}
+          aria-label={copy.inputLabel}
           autoComplete="off"
           maxLength={200}
         />
-        <button>Chat</button>
+        <button>{copy.send}</button>
       </form>
     </aside>
   );

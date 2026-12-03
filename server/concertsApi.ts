@@ -34,9 +34,12 @@ const clean = (v: string | null, max: number) =>
 
 const unknownPlace = (res: ServerResponse, city: string) =>
   send(res, 422, {
+    code: "unknown_city",
     error: `We couldn't find a city called "${city}". Check the spelling, or try a nearby larger city.`,
   });
 
+// Errors the visitor can act on carry a `code`; the page shows its own copy
+// for it, in the visitor's language. `error` is the English fallback.
 const send = (res: ServerResponse, status: number, body: unknown) => {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
@@ -82,7 +85,7 @@ export const concertsApi = () => {
       country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
     };
     if (!place.city) {
-      return send(res, 400, { error: "Please enter a city name." });
+      return send(res, 400, { code: "city_required", error: "Please enter a city name." });
     }
 
     const label = [place.city, place.region, place.country].filter(Boolean).join(", ");
@@ -98,7 +101,10 @@ export const concertsApi = () => {
 
     if (!inflight.has(key)) {
       if (!allow(clientIp(req))) {
-        return send(res, 429, { error: "Too many searches — try again later." });
+        return send(res, 429, {
+          code: "rate_limited",
+          error: "Too many searches — try again later.",
+        });
       }
       client ??= createClaudeClient();
       const job = searchConcerts(client, place)

@@ -1,0 +1,43 @@
+{
+  "videoTitle": "Lofi Beethoven stream",
+  "live": "Live",
+  "title": "Lofi Beethoven",
+  "tag": "study",
+  "credit": "Video by {channel} on YouTube. All credit to the original creator.",
+  "visitChannel": "Visit channel ↗",
+  "aboutMe": "About me",
+  "backToChat": "← Back to chat",
+  "aboutLabel": "About the streamer",
+  "aboutHeading": "About Kabir Grewal",
+  "role": "Senior Software Engineer · Team Lead · Denver, CO",
+  "github": "GitHub ↗",
+  "linkedin": "LinkedIn ↗",
+  "about": "Hey chat 👋 8+ years shipping production systems. These days I lead a team on a healthcare search and enrollment platform, steering a major project launch: micro frontends, CI/CD, accessibility, mentoring, arguing with Claude. Open to remote or relocation.",
+  "skillsLabel": "Skills",
+  "skills": [
+    "React",
+    "TypeScript",
+    "Redux",
+    "Node.js",
+    "GraphQL",
+    "Python",
+    "SQL",
+    "AWS",
+    "Docker",
+    "CI/CD",
+    "Playwright",
+    "A11y",
+    "Micro Frontends",
+    "Claude & AI tooling",
+    "Mentoring",
+    "Hiring"
+  ],
+  "panels": [
+    { "label": "Now Streaming", "text": "Sr. SWE / Team Lead @ CVS Aetna · 2021 – now" },
+    { "label": "Past Stream", "text": "Senior Analyst @ Deloitte · 2019 – 21" },
+    { "label": "Past Stream", "text": "Co-ops @ Bank of America, CGI, Bonfire, Viryl · 2014 – 19" },
+    { "label": "Origin", "text": "Computer Science (minor Political Science), Waterloo, 2019" }
+  ],
+  "mediaTitle": "Lofi Beethoven",
+  "mediaAlbum": "Light mode stream"
+}

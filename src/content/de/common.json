@@ -1,0 +1,40 @@
+{
+  "siteTitle": "Beethoven",
+  "documentTitle": {
+    "dark": "Beethovens Sinfonien",
+    "light": "Beethovens Beats"
+  },
+  "modeToggle": {
+    "toLight": "Hellmodus",
+    "toDark": "Dunkelmodus",
+    "toLightLabel": "Zum Hellmodus wechseln",
+    "toDarkLabel": "Zum Dunkelmodus wechseln"
+  },
+  "nav": {
+    "label": "Seiten",
+    "home": "Anfang",
+    "symphonyLabel": "{numeral}, {title}",
+    "live": "Konzerte",
+    "bio": "Vita",
+    "bioLabel": "Vita: Programmheft über den Entwickler"
+  },
+  "intro": {
+    "label": "Einführung",
+    "portraitAlt": "Porträt Beethovens mit der Partitur der Missa solemnis, von Joseph Karl Stieler, 1820",
+    "headline": "Entspannte Akkorde zum Komponieren",
+    "portraitCredit": "Joseph Karl Stieler, 1820 ↗"
+  },
+  "player": {
+    "consentLabel": "Hintergrundmusik",
+    "consentQuestion": "Hintergrundmusik abspielen?",
+    "yes": "Ja",
+    "no": "Nein",
+    "label": "Musikplayer",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "mute": "Stumm",
+    "unmute": "Ton an",
+    "volumeFor": "Lautstärke für {title}",
+    "seek": "Spulen"
+  }
+}

@@ -1,0 +1,19 @@
+import { odeToJoyTrack, symphonies, symphonyTrackId } from "./symphonies.ts";
+
+// Pages: intro, Symphonies I–IX, concerts, then the programme (profile).
+export const INTRO_PAGE = 0;
+export const symphonyPage = (i: number) => i + 1;
+export const CONCERTS_PAGE = symphonies.length + 1;
+export const PLAYBILL_PAGE = symphonies.length + 2;
+export const PAGE_COUNT = symphonies.length + 3;
+
+/**
+ * Track id for a page. The intro, concert finder and programme share "Ode
+ * to Joy" (same track, so moving between them keeps one shared timestamp).
+ */
+export const trackIdForPage = (page: number) => {
+  if (page === INTRO_PAGE || page === CONCERTS_PAGE || page === PLAYBILL_PAGE)
+    return odeToJoyTrack.id;
+  const symphony = symphonies[page - 1];
+  return symphony && symphonyTrackId(symphony);
+};

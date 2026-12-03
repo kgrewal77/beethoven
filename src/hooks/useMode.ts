@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { content } from "../helpers/content.ts";
 
 export type Mode = "dark" | "light";
 
 const MODE_KEY = "mode";
-const TITLES: Record<Mode, string> = {
-  dark: "Beethoven's Symphonies",
-  light: "Beethoven's Beats",
-};
+const TITLES: Record<Mode, string> = content.common.documentTitle;
 
 // index.html sets data-mode before React loads (no flash), so read it back.
 const initialMode = (): Mode =>

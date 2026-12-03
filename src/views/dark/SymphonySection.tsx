@@ -1,5 +1,8 @@
 import GoldFrame from "./GoldFrame.tsx";
-import { notesSource, symphonyTitle, type Symphony } from "./symphonies.ts";
+import { content, format } from "../../helpers/content.ts";
+import { notesSource, symphonyTitle, type Symphony } from "../../helpers/symphonies.ts";
+
+const copy = content.symphonies;
 
 type Props = {
   symphony: Symphony;
@@ -76,7 +79,7 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
             rel="noreferrer"
             className="mt-2 inline-block font-sans text-xs text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright md:text-sm"
           >
-            Learn More: Beethoven Symphony Basics, Eastman School of Music ↗
+            {copy.learnMore}
           </a>
           <dl
             className={`mt-6 flex flex-wrap gap-x-12 gap-y-3 font-sans text-sm md:mt-10 ${
@@ -85,13 +88,13 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
           >
             <div>
               <dt className="text-xs uppercase tracking-widest text-parchment/60">
-                Composed
+                {copy.composed}
               </dt>
               <dd className="mt-1 text-parchment/85">{s.composed}</dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-widest text-parchment/60">
-                Premiere
+                {copy.premiere}
               </dt>
               <dd className="mt-1 text-parchment/85">{s.premiere}</dd>
             </div>
@@ -99,10 +102,13 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
           {s.recording && (
             <figure className="mt-5 border-t border-parchment/10 pt-4 font-sans text-xs text-parchment/60 md:mt-8 md:pt-5 md:text-sm">
               <figcaption className="uppercase tracking-widest text-parchment/60">
-                Recording
+                {copy.recording}
               </figcaption>
               <p className="mt-2 text-parchment/85">
-                {s.recording.orchestra} — {s.recording.conductor}, conductor
+                {format(copy.recordingCredit, {
+                  orchestra: s.recording.orchestra,
+                  conductor: s.recording.conductor,
+                })}
                 {s.recording.year && ` · ${s.recording.year}`}
                 {s.recording.label && ` · ${s.recording.label}`}
               </p>
@@ -116,7 +122,7 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
                 rel="noreferrer"
                 className="mt-2 inline-block text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright"
               >
-                Source: Internet Archive ↗
+                {copy.recordingSource}
               </a>
             </figure>
           )}

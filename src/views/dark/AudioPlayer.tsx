@@ -7,10 +7,15 @@ import {
   useState,
 } from "react";
 import styles from "./AudioPlayer.module.css";
-import { numeralArtwork, numeralArtworkNow } from "./mediaArtwork.ts";
-import { numeralIcon, setFavicon } from "./favicon.ts";
+import { numeralArtwork, numeralArtworkNow } from "../../helpers/mediaArtwork.ts";
+import { numeralIcon, setFavicon } from "../../helpers/favicon.ts";
+import { content, format } from "../../helpers/content.ts";
+
+const copy = content.common.player;
 
 export type Track = {
+  /** Stable key for saved progress and volume; never shown. */
+  id: string;
   /** One file, or several played back to back as a single seamless track. */
   src: string | string[];
   title: string;
@@ -33,7 +38,7 @@ const clipOf = (track: Track) => track.clipStart ?? 0;
 const DEFAULT_VOLUME = 1;
 const VOLUMES_KEY = "player:volumes";
 
-// Where each track was left (track time, seconds), keyed by title, so a
+// Where each track was left (track time, seconds), keyed by track id, so a
 // return visit resumes there.
 const PROGRESS_KEY = "player:progress";
 const PROGRESS_SAVE_EVERY = 5; // seconds of playback between saves
@@ -184,10 +189,10 @@ export type AudioPlayerHandle = {
   transitionTo: (track: Track, fadeMs: number) => Promise<void>;
   /**
    * Fades out the current track, then fades back into a previously-departed
-   * track (looked up by title), resuming at the timestamp it faded out from.
-   * No-ops if that title was never faded away from.
+   * track (looked up by id), resuming at the timestamp it faded out from.
+   * No-ops if that track was never faded away from.
    */
-  transitionBack: (title: string, fadeMs: number) => Promise<void>;
+  transitionBack: (id: string, fadeMs: number) => Promise<void>;
   /** Resumes `track` where it was left if previously played, else starts fresh. */
   switchTo: (track: Track, fadeMs: number) => Promise<void>;
   /** Pauses right away, cancelling any fade. Returns whether it was playing. */
@@ -217,8 +222,8 @@ const setMediaSession = (track: Track) => {
   const art = track.numeral ? numeralArtworkNow(track.numeral) : undefined;
   ms.metadata = new MediaMetadata({
     title: track.title,
-    artist: track.artist ?? "Ludwig van Beethoven",
-    album: "Beethoven — The Nine Symphonies",
+    artist: track.artist ?? content.symphonies.mediaArtist,
+    album: content.symphonies.mediaAlbum,
     artwork: art ? [{ src: art, sizes: "512x512", type: "image/png" }] : [],
   });
   return !!art || !track.numeral;
@@ -249,12 +254,12 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       setPartDurations(durationsRef.current);
     };
 
-    // Per-track volume (0–1), keyed by title and remembered across visits.
+    // Per-track volume (0–1), keyed by track id and remembered across visits.
     // Ref mirror so fades and callbacks always see the latest value.
     const [volumes, setVolumes] = useState(loadVolumes);
     const volumesRef = useRef(volumes);
-    const volumeFor = (title: string) =>
-      volumesRef.current[title] ?? DEFAULT_VOLUME;
+    const volumeFor = (id: string) =>
+      volumesRef.current[id] ?? DEFAULT_VOLUME;
     // Last non-zero volume per track, for unmuting.
     const unmuteTo = useRef(new Map<string, number>());
 
@@ -320,7 +325,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       }
     };
 
-    // Snapshot of tracks we've faded away from: title -> { track, time }, so
+    // Snapshot of tracks we've faded away from: id -> { track, time }, so
     // transitionBack can resume exactly where a track left off.
     const departedTracks = useRef(
       new Map<string, { track: Track; time: number }>(),
@@ -335,8 +340,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     // Saved positions from earlier visits, and a helper to update them.
     const progressRef = useRef<Record<string, number>>({});
     const lastSavedRef = useRef(0);
-    const saveProgress = (title: string, time: number) => {
-      progressRef.current = { ...progressRef.current, [title]: Math.max(0, time) };
+    const saveProgress = (id: string, time: number) => {
+      progressRef.current = { ...progressRef.current, [id]: Math.max(0, time) };
       lastSavedRef.current = time;
       try {
         localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressRef.current));
@@ -357,16 +362,16 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         // Every track resumes where it was left on an earlier visit.
         progressRef.current = loadProgress();
         for (const t of tracks) {
-          const time = progressRef.current[t.title];
-          if (time > 0) departedTracks.current.set(t.title, { track: t, time });
+          const time = progressRef.current[t.id];
+          if (time > 0) departedTracks.current.set(t.id, { track: t, time });
         }
-        const start = progressRef.current[tracks[0].title] ?? 0;
+        const start = progressRef.current[tracks[0].id] ?? 0;
         const { part, local } = locate(tracks[0], start);
         partIndexRef.current = part;
         audio.src = partsOf(tracks[0])[part];
         // Applied once metadata loads (includes the clip start).
         audio.currentTime = local;
-        audio.volume = volumesRef.current[tracks[0].title] ?? DEFAULT_VOLUME;
+        audio.volume = volumesRef.current[tracks[0].id] ?? DEFAULT_VOLUME;
         setCurrentTime(start);
       }
       // locate only reads refs.
@@ -378,7 +383,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     useEffect(() => {
       saveNowRef.current = () => {
         const pos = currentPosition();
-        if (pos) saveProgress(pos.track.title, pos.time);
+        if (pos) saveProgress(pos.track.id, pos.time);
       };
     });
     useEffect(() => {
@@ -429,7 +434,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         : 0;
 
     const trackVolume = currentTrack
-      ? (volumes[currentTrack.title] ?? DEFAULT_VOLUME)
+      ? (volumes[currentTrack.id] ?? DEFAULT_VOLUME)
       : DEFAULT_VOLUME;
 
     // Sets the current track's volume, remembers it, and applies it now.
@@ -437,8 +442,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       const track = currentTrackRef.current;
       if (!track) return;
       const value = Math.min(Math.max(v, 0), 1);
-      if (value > 0) unmuteTo.current.set(track.title, value);
-      volumesRef.current = { ...volumesRef.current, [track.title]: value };
+      if (value > 0) unmuteTo.current.set(track.id, value);
+      volumesRef.current = { ...volumesRef.current, [track.id]: value };
       setVolumes(volumesRef.current);
       try {
         localStorage.setItem(VOLUMES_KEY, JSON.stringify(volumesRef.current));
@@ -452,7 +457,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       const track = currentTrackRef.current;
       if (!track) return;
       setTrackVolume(
-        trackVolume > 0 ? 0 : (unmuteTo.current.get(track.title) ?? DEFAULT_VOLUME),
+        trackVolume > 0 ? 0 : (unmuteTo.current.get(track.id) ?? DEFAULT_VOLUME),
       );
     };
 
@@ -487,7 +492,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       setCurrentTrack(nextTrack);
       if (audio) {
         load(nextTrack, 0);
-        audio.volume = volumeFor(nextTrack.title);
+        audio.volume = volumeFor(nextTrack.id);
         if (autoplay) audio.play();
       }
     };
@@ -504,8 +509,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         audio.play();
       } else {
         // Finished: next visit starts this one from the top.
-        saveProgress(track.title, 0);
-        departedTracks.current.delete(track.title);
+        saveProgress(track.id, 0);
+        departedTracks.current.delete(track.id);
         skip(1, true);
       }
     };
@@ -546,21 +551,21 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         const id = ++transitionId.current;
         const aborted = () => transitionId.current !== id;
 
-        if (current.title === target.title) {
+        if (current.id === target.id) {
           // Possibly mid fade-out towards another track: fade back up.
           if (!audio.paused) {
-            await fadeVolume(audio, audio.volume, () => volumeFor(target.title), fadeMs, aborted);
+            await fadeVolume(audio, audio.volume, () => volumeFor(target.id), fadeMs, aborted);
           }
           return;
         }
 
         const swapIn = () => {
           const leftAt = partOffset(current, partIndexRef.current) + audio.currentTime;
-          departedTracks.current.set(current.title, { track: current, time: leftAt });
-          saveProgress(current.title, leftAt);
+          departedTracks.current.set(current.id, { track: current, time: leftAt });
+          saveProgress(current.id, leftAt);
           currentTrackRef.current = target;
           setCurrentTrack(target);
-          const index = tracks.findIndex((t) => t.title === target.title);
+          const index = tracks.findIndex((t) => t.id === target.id);
           if (index >= 0) setTrackIndex(index);
           load(target, startTime);
         };
@@ -568,7 +573,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         // Paused (or no consent yet): swap silently, never start playback.
         if (audio.paused) {
           swapIn();
-          audio.volume = volumeFor(target.title);
+          audio.volume = volumeFor(target.id);
           return;
         }
 
@@ -584,7 +589,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         if (aborted()) return;
 
         // Fade up to this track's own saved volume.
-        await fadeVolume(audio, 0, () => volumeFor(target.title), fadeMs, aborted);
+        await fadeVolume(audio, 0, () => volumeFor(target.id), fadeMs, aborted);
       },
       // load/partOffset/volumeFor only read refs, so a stale copy is fine.
       [tracks], // eslint-disable-line react-hooks/exhaustive-deps
@@ -596,8 +601,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     );
 
     const transitionBack = useCallback(
-      (title: string, fadeMs: number) => {
-        const departed = departedTracks.current.get(title);
+      (id: string, fadeMs: number) => {
+        const departed = departedTracks.current.get(id);
         if (!departed) return Promise.resolve();
         return fadeToTrack(departed.track, fadeMs, departed.time);
       },
@@ -606,7 +611,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
 
     const switchTo = useCallback(
       (track: Track, fadeMs: number) => {
-        const departed = departedTracks.current.get(track.title);
+        const departed = departedTracks.current.get(track.id);
         return fadeToTrack(track, fadeMs, departed?.time ?? 0);
       },
       [fadeToTrack],
@@ -618,7 +623,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       transitionId.current++; // stop any fade mid-way
       audio.pause();
       const track = currentTrackRef.current;
-      if (track) audio.volume = volumeFor(track.title);
+      if (track) audio.volume = volumeFor(track.id);
       return true;
       // volumeFor only reads refs.
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -628,13 +633,13 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       const track = currentTrackRef.current;
       if (!audio || !track) return;
       const id = ++transitionId.current;
-      audio.volume = fadeMs > 0 ? 0 : volumeFor(track.title);
+      audio.volume = fadeMs > 0 ? 0 : volumeFor(track.id);
       await audio.play();
       if (fadeMs > 0) {
         await fadeVolume(
           audio,
           0,
-          () => volumeFor(track.title),
+          () => volumeFor(track.id),
           fadeMs,
           () => transitionId.current !== id,
         );
@@ -742,31 +747,31 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     return (
       <>
         {showConsent && (
-          <section className={styles.consentToast} aria-label="Background music">
-            <p className={styles.consentText}>Play background music?</p>
+          <section className={styles.consentToast} aria-label={copy.consentLabel}>
+            <p className={styles.consentText}>{copy.consentQuestion}</p>
             <div className={styles.consentActions}>
               <button
                 className={styles.consentButton}
                 onClick={() => handleConsent(true)}
               >
-                Yes
+                {copy.yes}
               </button>
               <button
                 className={styles.consentButtonSecondary}
                 onClick={() => handleConsent(false)}
               >
-                No
+                {copy.no}
               </button>
             </div>
           </section>
         )}
 
-        <section className={styles.player} aria-label="Music player">
+        <section className={styles.player} aria-label={copy.label}>
           <div className={styles.controlsRow}>
             <button
               className={styles.playButton}
               onClick={togglePlay}
-              aria-label={isPlaying ? "Pause" : "Play"}
+              aria-label={isPlaying ? copy.pause : copy.play}
             >
               {/* Drawn icons: phones render ⏸ as a colour emoji. */}
               <svg aria-hidden viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor">
@@ -792,7 +797,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
                 <button
                   className={styles.muteButton}
                   onClick={toggleMute}
-                  aria-label={trackVolume > 0 ? "Mute" : "Unmute"}
+                  aria-label={trackVolume > 0 ? copy.mute : copy.unmute}
                 >
                   <VolumeIcon level={trackVolume} />
                 </button>
@@ -804,7 +809,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
                   step={0.01}
                   value={trackVolume}
                   onChange={(e) => setTrackVolume(Number(e.target.value))}
-                  aria-label={`Volume for ${currentTrack.title}`}
+                  aria-label={format(copy.volumeFor, { title: currentTrack.title })}
                   aria-valuetext={`${Math.round(trackVolume * 100)}%`}
                 />
               </div>
@@ -819,7 +824,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
             step={0.1}
             value={currentTime}
             onChange={handleSeek}
-            aria-label="Seek"
+            aria-label={copy.seek}
           />
 
           <audio
@@ -860,7 +865,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
               setCurrentTime(time);
               // Remember the spot every few seconds of playback.
               if (!e.currentTarget.paused && Math.abs(time - lastSavedRef.current) >= PROGRESS_SAVE_EVERY) {
-                saveProgress(track.title, time);
+                saveProgress(track.id, time);
               }
             }}
           />

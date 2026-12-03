@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { emojiIcon, setFavicon } from "../favicon.ts";
+import { emojiIcon, setFavicon } from "../../helpers/favicon.ts";
 import Chat from "./Chat.tsx";
 import styles from "./LightStream.module.css";
-import { loadYouTubeApi } from "./youtubeApi.ts";
+import { loadYouTubeApi } from "../../helpers/youtubeApi.ts";
+import { content, formatParts } from "../../helpers/content.ts";
+
+const copy = content.stream;
 
 const VIDEO_ID = "x4AR7BuYwgQ";
 const VIDEO_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
@@ -11,25 +14,6 @@ const CHANNEL_URL = "https://www.youtube.com/@lfplnt";
 const THUMBNAIL_URL = `https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`;
 const SKIP_SECONDS = 30;
 
-// Shown as video-style tags under the bio.
-const SKILLS = [
-  "React",
-  "TypeScript",
-  "Redux",
-  "Node.js",
-  "GraphQL",
-  "Python",
-  "SQL",
-  "AWS",
-  "Docker",
-  "CI/CD",
-  "Playwright",
-  "A11y",
-  "Micro Frontends",
-  "Claude & AI tooling",
-  "Mentoring",
-  "Hiring",
-] as const;
 const GITHUB_URL = "https://github.com/kgrewal77";
 const LINKEDIN_URL = "https://linkedin.com/in/kabir-grewal-9b8b8a10a";
 
@@ -190,9 +174,9 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
       // Best effort: browsers usually show the controls of the frame that's
       // actually playing (YouTube's), in which case these go unused.
       ms.metadata = new MediaMetadata({
-        title: "Lofi Beethoven",
+        title: copy.mediaTitle,
         artist: CHANNEL_NAME,
-        album: "Light mode stream",
+        album: copy.mediaAlbum,
         artwork: [{ src: THUMBNAIL_URL, sizes: "480x360", type: "image/jpeg" }],
       });
       setAction("play", () => player.playVideo());
@@ -222,7 +206,9 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
     <div className={styles.app} data-bio={showBio || undefined}>
       {/* Same site title as dark mode (top left), in black */}
       <header className="fixed top-0 left-0 z-50 px-6 py-5 md:px-16">
-        <h1 className="font-serif text-xl tracking-wide text-black">Beethoven</h1>
+        <h1 className="font-serif text-xl tracking-wide text-black">
+          {content.common.siteTitle}
+        </h1>
       </header>
       <Chat />
       <main className={styles.stage}>
@@ -230,7 +216,7 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
           <iframe
             ref={iframeRef}
             src={src}
-            title="Lofi Beethoven stream"
+            title={copy.videoTitle}
             allow="autoplay; encrypted-media; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
@@ -238,15 +224,17 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
         </div>
         <div className={`${styles.pixel} ${styles.info}`}>
           <div>
-            <span className={styles.live}>Live</span>
-            <span className={styles.title}>Lofi Beethoven</span>
-            <span className={styles.tag}>study</span>
+            <span className={styles.live}>{copy.live}</span>
+            <span className={styles.title}>{copy.title}</span>
+            <span className={styles.tag}>{copy.tag}</span>
             <p className={styles.credit}>
-              Video by{" "}
-              <a href={VIDEO_URL} target="_blank" rel="noopener noreferrer">
-                {CHANNEL_NAME}
-              </a>{" "}
-              on YouTube. All credit to the original creator.
+              {formatParts(copy.credit, {
+                channel: (
+                  <a key="channel" href={VIDEO_URL} target="_blank" rel="noopener noreferrer">
+                    {CHANNEL_NAME}
+                  </a>
+                ),
+              })}
             </p>
           </div>
           <a
@@ -255,7 +243,7 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Visit channel ↗
+            {copy.visitChannel}
           </a>
           {/* Phones only: the bio panel doesn't fit beside chat, so swap to it. */}
           <button
@@ -263,66 +251,49 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
             className={styles.bioToggle}
             onClick={() => swapBio(true)}
           >
-            About me
+            {copy.aboutMe}
           </button>
         </div>
         <section
           className={`${styles.pixel} ${styles.about}`}
-          aria-label="About the streamer"
+          aria-label={copy.aboutLabel}
         >
           <button
             ref={toStreamRef}
             className={`${styles.bioToggle} ${styles.backToStream}`}
             onClick={() => swapBio(false)}
           >
-            ← Back to chat
+            {copy.backToChat}
           </button>
           <div className={styles.aboutHead}>
             <div>
-              <h2>About Kabir Grewal</h2>
+              <h2>{copy.aboutHeading}</h2>
               <p className={styles.role}>
-                Senior Software Engineer · Team Lead · Denver, CO
+                {copy.role}
               </p>
             </div>
             <div className={styles.socials}>
               <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-                GitHub ↗
+                {copy.github}
               </a>
               <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-                LinkedIn ↗
+                {copy.linkedin}
               </a>
             </div>
           </div>
-          <p>
-            Hey chat 👋 8+ years shipping production systems. These days I lead
-            a team on a healthcare search and enrollment platform, steering a
-            major project launch: micro frontends, CI/CD, accessibility,
-            mentoring, arguing with Claude. Open to remote or relocation.
-          </p>
-          <ul className={styles.skillTags} aria-label="Skills">
-            {SKILLS.map((skill) => (
+          <p>{copy.about}</p>
+          <ul className={styles.skillTags} aria-label={copy.skillsLabel}>
+            {copy.skills.map((skill) => (
               <li key={skill}>{skill}</li>
             ))}
           </ul>
           <dl className={styles.panels}>
-            <div>
-              <dt>Now Streaming</dt>
-              <dd>Sr. SWE / Team Lead @ CVS Aetna · 2021 – now</dd>
-            </div>
-            <div>
-              <dt>Past Stream</dt>
-              <dd>Senior Analyst @ Deloitte · 2019 – 21</dd>
-            </div>
-            <div>
-              <dt>Past Stream</dt>
-              <dd>Co-ops @ Bank of America, CGI, Bonfire, Viryl · 2014 – 19</dd>
-            </div>
-            <div>
-              <dt>Origin</dt>
-              <dd>
-                Computer Science (minor Political Science), Waterloo, 2019
-              </dd>
-            </div>
+            {copy.panels.map((p) => (
+              <div key={p.text}>
+                <dt>{p.label}</dt>
+                <dd>{p.text}</dd>
+              </div>
+            ))}
           </dl>
         </section>
       </main>

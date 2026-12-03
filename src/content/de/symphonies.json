@@ -1,0 +1,82 @@
+{
+  "title": "Sinfonie Nr. {number}",
+  "titleWithNickname": "Sinfonie Nr. {number} „{nickname}“",
+  "composed": "Komponiert",
+  "premiere": "Uraufführung",
+  "learnMore": "Mehr erfahren: Beethoven Symphony Basics, Eastman School of Music ↗",
+  "recording": "Aufnahme",
+  "recordingCredit": "{orchestra} — {conductor}, Dirigent",
+  "recordingSource": "Quelle: Internet Archive ↗",
+  "odeToJoy": "Sinfonie Nr. 9, 4. Satz „Ode an die Freude“",
+  "mediaArtist": "Ludwig van Beethoven",
+  "mediaArtistRecording": "Beethoven · {conductor}, {orchestra}",
+  "mediaAlbum": "Beethoven — Die neun Sinfonien",
+  "items": {
+    "1": {
+      "key": "C-Dur",
+      "opus": "op. 21",
+      "premiere": "2. April 1800, Wien",
+      "blurb": "Von allen neun Sinfonien steht Beethovens Erste dem geordneten klassischen Stil Haydns und Mozarts am nächsten, doch ihre kühne Dynamik, die dissonante Akkordfolge zu Beginn und das beschleunigte Menuett im dritten Satz kündigen seinen aufkommenden, ausdrucksstarken romantischen Stil an. Auffällig ist die stärkere Präsenz der Blasinstrumente, die von ihrer pastoralen Begleitrolle zu melodischer Bedeutung aufsteigen, womöglich beeinflusst von der Militärmusik der Französischen Revolution."
+    },
+    "2": {
+      "key": "D-Dur",
+      "opus": "op. 36",
+      "premiere": "5. April 1803, Wien",
+      "blurb": "Entstanden 1801–02, als Beethoven sich seiner zunehmenden Taubheit stellen musste, „lächelt“ die Zweite nach Berlioz' Worten noch immer, dehnt die klassische Form aber weiter: eine langsame Einleitung fast dreimal so lang wie die der Ersten, einer seiner längsten langsamen Sätze und ein echtes Scherzo anstelle des Menuetts. Die 149 Takte lange Coda des Finales schwankt abrupt zwischen Komik und Tragik, eine Neuerung, die die Eroica erst möglich machte."
+    },
+    "3": {
+      "key": "Es-Dur",
+      "opus": "op. 55",
+      "nickname": "Eroica",
+      "premiere": "7. April 1805, Wien",
+      "blurb": "Einst Napoleon gewidmet, bis Beethoven das Titelblatt zerriss, als dieser sich zum Kaiser krönte, erschien die Eroica „um das Andenken eines großen Mannes zu feiern“ und markierte, was Beethoven seinen „neuen Weg“ nannte. Ihr Trauermarsch brachte erstmals Tod und Gedenken in die Sinfonie. Man achte auf die drei Hörner, eine Premiere in der Sinfonik, die im Trio des Scherzos erklingen."
+    },
+    "4": {
+      "key": "B-Dur",
+      "opus": "op. 60",
+      "premiere": "März 1807, Wien",
+      "blurb": "Schumann nannte sie „eine griechisch schlanke Maid zwischen zwei Nordlandriesen“: Für Beethovens kleinstes Sinfonieorchester gesetzt, tauscht die Vierte den Kampf der Eroica gegen Leichtigkeit und Witz, nach einer Einleitung, die durch b-Moll und h-Moll treibt, bis die Grundtonart durchbricht. Im Finale schmuggelt ein Fagottsolo das Thema in die Reprise zurück, der sogenannte „Fagottwitz“, vor einer Coda voller komischer Pausen."
+    },
+    "5": {
+      "key": "c-Moll",
+      "opus": "op. 67",
+      "premiere": "22. Dezember 1808, Theater an der Wien",
+      "blurb": "Vier Töne, kurz, kurz, kurz, lang, beherrschen den ersten Satz, von Schindler als „So pocht das Schicksal an die Pforte“ überliefert, und tragen die Sinfonie von c-Moll nach C-Dur, wobei das Scherzo ohne Pause ins Finale anschwillt. Wenn das Finale durchbricht, setzen Piccoloflöte, Kontrafagott und drei Posaunen gemeinsam ein, zum ersten Mal in einer Sinfonie vereint."
+    },
+    "6": {
+      "key": "F-Dur",
+      "opus": "op. 68",
+      "nickname": "Pastorale",
+      "premiere": "22. Dezember 1808, Theater an der Wien",
+      "blurb": "Eine von nur zwei Sinfonien, die Beethoven selbst benannte: Die Pastorale, oder „Erinnerung an das Landleben“, ist „mehr Ausdruck der Empfindung als Malerei“, ihre fünf Sätze nach Szenen vom Land benannt, wo er nach der Verzweiflung von Heiligenstadt Ruhe suchte. Am Bach singen Flöte, Oboe und Klarinetten als Nachtigall, Wachtel und Kuckuck, und die Pauken schweigen bis zum Gewitter."
+    },
+    "7": {
+      "key": "A-Dur",
+      "opus": "op. 92",
+      "premiere": "8. Dezember 1813, Wien",
+      "blurb": "Uraufgeführt 1813 bei einem Wohltätigkeitskonzert für in den Napoleonischen Kriegen verwundete Soldaten, beginnt die Siebte mit der längsten Einleitung aller Beethoven-Sinfonien und wird dann von einem Rhythmus getrieben, der kaum nachlässt: Wagner nannte sie „die Apotheose des Tanzes“. Ihr melancholisches Allegretto ist seit der Uraufführung, bei der es wiederholt werden musste, ein Publikumsliebling."
+    },
+    "8": {
+      "key": "F-Dur",
+      "opus": "op. 93",
+      "premiere": "27. Februar 1814, Wien",
+      "blurb": "Beethoven hielt seine Achte für „viel besser“ als die Siebte, auch wenn sie „kein Furore machte“, als beide 1814 im selben Konzert erklangen. Kompakt und ohne langsame Einleitung wirkt sie wie ein riesiges Scherzo voller Witz. Hörenswert sind die Halbton-„Fehler“ im Finale, etwa ein C, das nach Cis kippt, und die in Oktaven gestimmten Pauken."
+    },
+    "9": {
+      "key": "d-Moll",
+      "opus": "op. 125",
+      "nickname": "Chorsinfonie",
+      "premiere": "7. Mai 1824, Kärntnertortheater, Wien",
+      "blurb": "Der Höhepunkt von Beethovens Schaffen holt Stimmen in die Sinfonie, vertont Schillers „Ode an die Freude“ als Thema mit Variationen und vertauscht die Mittelsätze, sodass das Scherzo an zweiter Stelle steht. Das Finale beginnt mit einer „Schreckensfanfare“ und einem Rezitativ der Celli und Bässe, bis der Bass-Solist einfällt: „O Freunde, nicht diese Töne!“",
+      "recording": {
+        "soloists": [
+          "Gundula Janowitz, Sopran",
+          "Hilde Rössel-Majdan, Alt",
+          "Waldemar Kmentt, Tenor",
+          "Walter Berry, Bariton"
+        ],
+        "chorus": "Wiener Singverein (Chordirektor Reinhold Schmidt)"
+      }
+    }
+  }
+}

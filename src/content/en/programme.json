@@ -1,0 +1,67 @@
+{
+  "label": "Programme: Kabir Grewal",
+  "season": "2026-27 Season",
+  "presenting": "presenting",
+  "name": "Kabir Grewal",
+  "as": "as",
+  "role": "Senior Software Engineer",
+  "since": "Since 2014",
+  "summary": "Technical lead shipping production systems in regulated, high-velocity environments. Simplifies architecture, mentors engineers, and carries work from requirements to production.",
+  "location": "Denver, Colorado · Open to remote or relocation",
+  "profilesLabel": "Profiles",
+  "github": "GitHub ↗",
+  "linkedin": "LinkedIn ↗",
+  "movementsHeading": "Movements",
+  "acts": [
+    {
+      "act": "Mvt. III",
+      "title": "Senior Software Engineer",
+      "where": "CVS Aetna · Denver",
+      "when": "2021 – present",
+      "note": "Team Lead on a healthcare search and enrollment platform through a major feature launch: micro frontends, CI/CD, accessibility, and mentoring."
+    },
+    {
+      "act": "Mvt. II",
+      "title": "Senior Analyst",
+      "where": "Deloitte · Denver",
+      "when": "2019 – 2021",
+      "note": "Data pipelines and reporting that converted test results into patterns for executive-level dashboards."
+    },
+    {
+      "act": "Mvt. I",
+      "title": "Co-op Placement",
+      "where": "Bank of America, CGI, Bonfire, Viryl Technologies · Toronto",
+      "when": "2014 – 2019",
+      "note": "2 years at startups, mid-size consultant agencies, and large banks. Quick onboarding to make big impact, stellar reviews."
+    },
+    {
+      "act": "Prelude in",
+      "title": "Computer Science Major, Political Science Minor",
+      "where": "Waterloo",
+      "when": "2019"
+    }
+  ],
+  "orchestraHeading": "The Orchestra",
+  "orchestra": [
+    {
+      "section": "Strings",
+      "players": ["React", "TypeScript", "Redux Toolkit"]
+    },
+    {
+      "section": "Brass",
+      "players": ["Node.js", "GraphQL", "REST", "Python", "SQL"]
+    },
+    {
+      "section": "Percussion",
+      "players": ["AWS", "Docker", "CI/CD", "GitHub Actions"]
+    },
+    {
+      "section": "Woodwinds",
+      "players": ["Playwright", "Jest/RTL", "A11y", "Micro Frontends"]
+    },
+    {
+      "section": "Conducting",
+      "players": ["Planning", "Mentoring", "Hiring", "Cross-team coordination"]
+    }
+  ]
+}

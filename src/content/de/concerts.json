@@ -1,0 +1,56 @@
+{
+  "eyebrow": "Live",
+  "heading": "Zugabe?",
+  "intro": "Entdecke Aufführungen von Beethovens Werken in deiner Stadt. Ein Orchester live zu erleben und lokale Künstler zu unterstützen, kommt nie aus der Mode.",
+  "cityPlaceholder": "Stadt eingeben",
+  "cityLabel": "Stadt",
+  "search": "Suchen",
+  "searching": "Suche läuft",
+  "useLocation": "Meinen Standort verwenden",
+  "locating": "Standort wird ermittelt…",
+  "filterLabel": "Konzerte filtern",
+  "filters": {
+    "all": "Alle",
+    "free": "Kostenlos",
+    "community": "Gemeinde"
+  },
+  "searchingNote": "Wir durchsuchen das Web nach Konzerten — das kann 20–30 Sekunden dauern…",
+  "unavailable": "Die intelligente Konzertsuche ist leider gerade nicht erreichbar. Auf diesen Seiten kannst du trotzdem nach Konzerten in {city} suchen:",
+  "fallback": {
+    "query": "Beethoven Konzert {where}",
+    "eventbrite": "Gut für kostenlose, Schul- und Benefizkonzerte",
+    "bachtrack": "Klassik-Konzerttermine für die Stadt",
+    "google": "„{query}“"
+  },
+  "none": {
+    "all": "Keine Konzerte in der Nähe von {place} gefunden.",
+    "free": "Keine kostenlosen Konzerte in der Nähe von {place} gefunden.",
+    "community": "Keine Gemeindekonzerte in der Nähe von {place} gefunden."
+  },
+  "badges": {
+    "free": "Kostenlos",
+    "community": "Gemeinde"
+  },
+  "details": "Details ↗",
+  "footnote": "Per KI-Websuche gefunden. Prüfe vor dem Besuch die Veranstaltungsseite.",
+  "footnoteCached": "Per KI-Websuche gefunden (heute zwischengespeichert). Prüfe vor dem Besuch die Veranstaltungsseite.",
+  "errors": {
+    "city_required": "Bitte gib einen Städtenamen ein.",
+    "unknown_city": "Wir konnten keine Stadt namens „{city}“ finden. Prüfe die Schreibweise oder versuche eine größere Stadt in der Nähe.",
+    "rate_limited": "Zu viele Suchanfragen — bitte versuche es später noch einmal.",
+    "failed": "Die Konzertsuche ist fehlgeschlagen.",
+    "locate_unsupported": "Standortermittlung ist in diesem Browser nicht verfügbar.",
+    "locate_failed": "Deine Stadt konnte nicht ermittelt werden — gib sie bitte ein.",
+    "locate_denied": "Der Zugriff auf den Standort wurde verweigert."
+  },
+  "privacy": {
+    "heading": "Datenschutz",
+    "items": [
+      "Keine Cookies, keine Analyse, keine Werbung. Musik von YouTube und dem Internet Archive. YouTube kann beim Abspielen Cookies setzen oder Werbung anzeigen.",
+      "Dein Browser merkt sich Lautstärke und Wiedergabefortschritt; lösche die Websitedaten, um sie zu entfernen.",
+      "Konzertsuche: Die gesuchte Stadt wird an unseren Server und an Anthropics Claude API gesendet, die das Web nach Veranstaltungen durchsucht. Ergebnisse werden einen Tag lang zwischengespeichert.",
+      "„Meinen Standort verwenden“: Deine Koordinaten werden an {bigDataCloud} gesendet, um deinen Städtenamen zu ermitteln"
+    ],
+    "bigDataCloud": "BigDataCloud"
+  }
+}

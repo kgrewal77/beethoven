@@ -9,7 +9,11 @@ import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/silkscreen/400.css'
 import './index.css'
-import App from './App.tsx'
+import { language } from './helpers/content.ts'
+import App from './views/App.tsx'
+
+// Screen readers and hyphenation follow the language we serve.
+document.documentElement.lang = language
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

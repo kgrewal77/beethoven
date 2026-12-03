@@ -5,42 +5,33 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import AudioPlayer, { type AudioPlayerHandle } from "./AudioPlayer.tsx";
-import Concerts from "./Concerts.tsx";
-import GoldFrame from "./GoldFrame.tsx";
-import IntroSlide from "./IntroSlide.tsx";
-import Playbill from "./Playbill.tsx";
+import AudioPlayer, { type AudioPlayerHandle } from "./dark/AudioPlayer.tsx";
+import Concerts from "./dark/Concerts.tsx";
+import GoldFrame from "./dark/GoldFrame.tsx";
+import IntroSlide from "./dark/IntroSlide.tsx";
+import Playbill from "./dark/Playbill.tsx";
 import LightStream from "./light/LightStream.tsx";
 import ModeToggle from "./ModeToggle.tsx";
-import { useMode } from "./useMode.ts";
-import SymphonySection from "./SymphonySection.tsx";
-import { odeToJoyTrack, symphonies, symphonyTitle, tracks } from "./symphonies.ts";
-import { pageStyle, useDeck } from "./useDeck.ts";
-import { useGallery } from "./useGallery.ts";
+import { useMode } from "../hooks/useMode.ts";
+import { content, format } from "../helpers/content.ts";
+import SymphonySection from "./dark/SymphonySection.tsx";
+import {
+  CONCERTS_PAGE,
+  INTRO_PAGE,
+  PAGE_COUNT,
+  PLAYBILL_PAGE,
+  symphonyPage,
+  trackIdForPage,
+} from "../helpers/pages.ts";
+import { symphonies, symphonyTitle, tracks } from "../helpers/symphonies.ts";
+import { pageStyle, useDeck } from "../hooks/useDeck.ts";
+import { useGallery } from "../hooks/useGallery.ts";
 
 const FADE_MS = 1500;
 // Music waits for the page to settle, so flipping or gliding past several
 // pages doesn't start each one's track.
 const DESKTOP_SETTLE_MS = 400;
 const PHONE_SETTLE_MS = 300;
-
-// Pages: intro, Symphonies I–IX, concerts, then the programme (profile).
-const INTRO_PAGE = 0;
-const symphonyPage = (i: number) => i + 1;
-const CONCERTS_PAGE = symphonies.length + 1;
-const PLAYBILL_PAGE = symphonies.length + 2;
-const PAGE_COUNT = symphonies.length + 3;
-
-/**
- * Track title for a page. The intro, concert finder and programme share "Ode
- * to Joy" (same track, so moving between them keeps one shared timestamp).
- */
-const trackTitleForPage = (page: number) => {
-  if (page === INTRO_PAGE || page === CONCERTS_PAGE || page === PLAYBILL_PAGE)
-    return odeToJoyTrack.title;
-  const symphony = symphonies[page - 1];
-  return symphony && symphonyTitle(symphony);
-};
 
 // Desktop = wide screen with a mouse/trackpad → horizontal gallery.
 // Phones and tablets (touch) keep the vertical swipe deck.
@@ -132,8 +123,8 @@ const App = () => {
 
   // Music follows the page once it settles (see the *_SETTLE_MS constants).
   useEffect(() => {
-    const title = trackTitleForPage(current);
-    const track = title && tracks.find((t) => t.title === title);
+    const id = trackIdForPage(current);
+    const track = id && tracks.find((t) => t.id === id);
     if (!track) return;
     const timer = setTimeout(
       () => audioPlayerRef.current?.switchTo(track, FADE_MS),
@@ -204,7 +195,7 @@ const App = () => {
             onClick={() => goTo(INTRO_PAGE)}
             className="font-serif text-xl tracking-wide text-parchment"
           >
-            Beethoven
+            {content.common.siteTitle}
           </button>
         </h1>
       </header>
@@ -212,7 +203,7 @@ const App = () => {
       {/* Page links: a row across the bottom (just above the player) on
           phones, a column down the right edge from tablet width up. */}
       <nav
-        aria-label="Pages"
+        aria-label={content.common.nav.label}
         className="fixed inset-x-0 bottom-[4.9rem] z-50 mx-auto flex w-fit max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center rounded-2xl bg-black/50 px-2 backdrop-blur-sm md:max-w-none md:flex-nowrap md:inset-x-auto md:top-1/2 md:right-4 md:bottom-auto md:-translate-y-1/2 md:flex-col md:items-end md:gap-3 md:rounded-none md:bg-transparent md:px-0 md:backdrop-blur-none"
       >
         <button
@@ -224,7 +215,7 @@ const App = () => {
               : "text-parchment/60 hover:text-parchment/90"
           }`}
         >
-          Home
+          {content.common.nav.home}
         </button>
         {symphonies.map((s, i) => {
           const page = symphonyPage(i);
@@ -232,7 +223,10 @@ const App = () => {
             <button
               key={s.number}
               onClick={() => goTo(page)}
-              aria-label={`${s.numeral}, ${symphonyTitle(s)}`}
+              aria-label={format(content.common.nav.symphonyLabel, {
+                numeral: s.numeral,
+                title: symphonyTitle(s),
+              })}
               aria-current={page === current ? "page" : undefined}
               title={symphonyTitle(s)}
               className={`min-w-10 shrink-0 px-1 py-2 font-serif text-sm transition-colors md:min-w-0 md:p-0 ${
@@ -254,19 +248,19 @@ const App = () => {
               : "text-parchment/60 hover:text-parchment/90"
           }`}
         >
-          Live
+          {content.common.nav.live}
         </button>
         <button
           onClick={() => goTo(PLAYBILL_PAGE)}
           aria-current={current === PLAYBILL_PAGE ? "page" : undefined}
-          aria-label="Bio: programme about the engineer"
+          aria-label={content.common.nav.bioLabel}
           className={`py-2 pl-1 pr-2 font-sans text-[10px] uppercase tracking-widest transition-colors md:p-0 ${
             current === PLAYBILL_PAGE
               ? "text-gold"
               : "text-parchment/60 hover:text-parchment/90"
           }`}
         >
-          Bio
+          {content.common.nav.bio}
         </button>
       </nav>
 

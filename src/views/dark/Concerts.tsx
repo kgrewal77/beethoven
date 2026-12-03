@@ -1,14 +1,19 @@
 import { useState, type FormEvent } from "react";
+import { content, format, formatParts, language } from "../../helpers/content.ts";
 import {
+  ConcertError,
   fallbackLinks,
   locateCity,
   searchConcerts,
   SearchUnavailableError,
   type ConcertResults,
   type Place,
-} from "./concerts.ts";
+} from "../../helpers/concerts.ts";
 
-const dateFmt = new Intl.DateTimeFormat(undefined, {
+const copy = content.concerts;
+
+// Dates and times in the language we serve.
+const dateFmt = new Intl.DateTimeFormat(language, {
   weekday: "short",
   month: "short",
   day: "numeric",
@@ -23,18 +28,21 @@ const localDate = (iso: string) => {
 
 const formatTime = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, {
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(language, {
     hour: "numeric",
     minute: "2-digit",
   });
 };
 
 type Filter = "all" | "free" | "community";
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "free", label: "Free" },
-  { id: "community", label: "Community" },
-];
+const FILTERS: Filter[] = ["all", "free", "community"];
+
+/** The copy for an error: by its code, filled in with the city searched for. */
+const errorText = (error: unknown, city: string) => {
+  const errors: Record<string, string> = copy.errors;
+  const code = error instanceof ConcertError ? error.code : "failed";
+  return format(errors[code] ?? errors.failed, { city });
+};
 
 const LAST_CITY_KEY = "concerts:lastCity";
 
@@ -65,7 +73,7 @@ const Concerts = () => {
       } else {
         // e.g. a city that wasn't recognised: don't leave old results under it.
         setResults(undefined);
-        setError((e as Error).message);
+        setError(errorText(e, place.city));
       }
     } finally {
       setStatus("idle");
@@ -86,7 +94,7 @@ const Concerts = () => {
       setCityInput(place.city);
       await run(place);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorText(e, ""));
       setStatus("idle");
     }
   };
@@ -116,14 +124,13 @@ const Concerts = () => {
           the content is taller than the page, so nothing gets cut off. */}
       <div className={`mx-auto w-full max-w-4xl ${searched ? "" : "my-auto"}`}>
         <p className="font-sans text-xs uppercase tracking-[0.35em] text-gold">
-          Live
+          {copy.eyebrow}
         </p>
         <h2 className="mt-3 font-serif text-5xl text-parchment md:text-6xl">
-          Encore?
+          {copy.heading}
         </h2>
         <p className="mt-4 max-w-xl text-lg text-parchment/70">
-          Discover performances of Beethoven's work in your city. Experiencing
-          live orchestra and supporting local artists never goes out of style.
+          {copy.intro}
         </p>
 
         <form
@@ -133,8 +140,8 @@ const Concerts = () => {
           <input
             value={cityInput}
             onChange={(e) => setCityInput(e.target.value)}
-            placeholder="Enter a city"
-            aria-label="City"
+            placeholder={copy.cityPlaceholder}
+            aria-label={copy.cityLabel}
             maxLength={80}
             className="min-w-0 flex-1 basis-60 rounded-full border border-parchment/20 bg-transparent px-5 py-2 text-sm text-parchment placeholder:text-parchment/60 focus:border-gold focus:outline-none"
           />
@@ -148,7 +155,7 @@ const Concerts = () => {
           >
             {/* The label keeps the button's width; a spinner replaces it while searching. */}
             <span className={status === "searching" ? "invisible" : undefined}>
-              Search
+              {copy.search}
             </span>
             {status === "searching" && (
               <span className="absolute inset-0 flex items-center justify-center">
@@ -173,7 +180,7 @@ const Concerts = () => {
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="sr-only">Searching</span>
+                <span className="sr-only">{copy.searching}</span>
               </span>
             )}
           </button>
@@ -183,29 +190,29 @@ const Concerts = () => {
             disabled={busy}
             className="rounded-full border border-gold/60 px-5 py-2 text-sm text-gold transition hover:bg-gold hover:text-ink disabled:opacity-40"
           >
-            {status === "locating" ? "Locating…" : "Use my location"}
+            {status === "locating" ? copy.locating : copy.useLocation}
           </button>
         </form>
 
         {results && (
           <div
             role="radiogroup"
-            aria-label="Filter concerts"
+            aria-label={copy.filterLabel}
             className="mt-6 flex flex-wrap gap-2 font-sans text-sm"
           >
             {FILTERS.map((f) => (
               <button
-                key={f.id}
+                key={f}
                 role="radio"
-                aria-checked={filter === f.id}
-                onClick={() => setFilter(f.id)}
+                aria-checked={filter === f}
+                onClick={() => setFilter(f)}
                 className={`rounded-full px-4 py-1.5 transition ${
-                  filter === f.id
+                  filter === f
                     ? "bg-parchment text-ink"
                     : "text-parchment/60 hover:text-parchment"
                 }`}
               >
-                {f.label}
+                {copy.filters[f]}
               </button>
             ))}
           </div>
@@ -214,16 +221,14 @@ const Concerts = () => {
         <div aria-live="polite" className="mt-6 font-sans text-sm">
           {status === "searching" && (
             <p className="text-parchment/60">
-              Searching the web for concerts — this can take 20–30 seconds…
+              {copy.searchingNote}
             </p>
           )}
           {error && <p className="text-red-300">{error}</p>}
           {unavailable && status === "idle" && (
             <div className="rounded-2xl border border-parchment/10 p-6">
               <p className="text-parchment/80">
-                Sorry, Smart Concert Search appears to be down at the moment.
-                You can still search for concerts in {unavailable.city} on these
-                sites:
+                {format(copy.unavailable, { city: unavailable.city })}
               </p>
               <ul className="mt-4 flex flex-col gap-3 md:flex-row md:flex-wrap">
                 {fallbackLinks(unavailable).map((l) => (
@@ -250,8 +255,7 @@ const Concerts = () => {
           <ul className="mt-4 divide-y divide-parchment/10 border-y border-parchment/10">
             {shown.length === 0 && (
               <li className="py-8 text-parchment/60">
-                No {filter === "all" ? "" : `${filter} `}concerts found near{" "}
-                {results.place}.
+                {format(copy.none[filter], { place: results.place })}
               </li>
             )}
             {shown.map((c) => (
@@ -274,12 +278,12 @@ const Concerts = () => {
                     {c.title}
                     {c.free && (
                       <span className="ml-3 rounded-full bg-gold/15 px-2 py-0.5 align-middle font-sans text-[10px] uppercase tracking-widest text-gold">
-                        Free
+                        {copy.badges.free}
                       </span>
                     )}
                     {c.community && (
                       <span className="ml-2 rounded-full bg-parchment/10 px-2 py-0.5 align-middle font-sans text-[10px] uppercase tracking-widest text-parchment/70">
-                        Community
+                        {copy.badges.community}
                       </span>
                     )}
                   </h3>
@@ -297,7 +301,7 @@ const Concerts = () => {
                   rel="noreferrer"
                   className="justify-self-start rounded-full border border-gold/60 px-5 py-2 font-sans text-sm text-gold transition hover:bg-gold hover:text-ink md:justify-self-end"
                 >
-                  Details ↗
+                  {copy.details}
                 </a>
               </li>
             ))}
@@ -306,42 +310,32 @@ const Concerts = () => {
 
         {results && (
           <p className="mt-6 font-sans text-xs text-parchment/60">
-            Found by AI web search{results.cached ? " (cached today)" : ""}.
-            Check the event page before you go.
+            {results.cached ? copy.footnoteCached : copy.footnote}
           </p>
         )}
 
         <footer className="mt-24 border-t border-parchment/10 pt-8 font-sans text-xs leading-relaxed text-parchment/60">
           <h2 className="mb-3 text-[10px] uppercase tracking-widest text-parchment/60">
-            Privacy
+            {copy.privacy.heading}
           </h2>
           <ul className="space-y-2">
-            <li>
-              No cookies, analytics or ads. Music sourced from YouTube and the
-              Internet Archive. YouTube may set cookies or display ads upon
-              clicking play.
-            </li>
-            <li>
-              Your browser remembers volume and track progress, clear site data
-              to remove it.
-            </li>
-            <li>
-              Concert search: the city you search for is sent to our server and
-              to Anthropic's Claude API, which searches the web for events.
-              Results are cached for a day.
-            </li>
-            <li>
-              “Use my location”: Your coordinates go to{" "}
-              <a
-                href="https://www.bigdatacloud.com/privacy-policy"
-                target="_blank"
-                rel="noreferrer"
-                className="text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright"
-              >
-                BigDataCloud
-              </a>{" "}
-              to look up your city name
-            </li>
+            {copy.privacy.items.map((item) => (
+              <li key={item}>
+                {formatParts(item, {
+                  bigDataCloud: (
+                    <a
+                      key="bigDataCloud"
+                      href="https://www.bigdatacloud.com/privacy-policy"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright"
+                    >
+                      {copy.privacy.bigDataCloud}
+                    </a>
+                  ),
+                })}
+              </li>
+            ))}
           </ul>
         </footer>
       </div>

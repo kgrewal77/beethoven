@@ -1,0 +1,56 @@
+{
+  "eyebrow": "Live",
+  "heading": "Encore?",
+  "intro": "Discover performances of Beethoven's work in your city. Experiencing live orchestra and supporting local artists never goes out of style.",
+  "cityPlaceholder": "Enter a city",
+  "cityLabel": "City",
+  "search": "Search",
+  "searching": "Searching",
+  "useLocation": "Use my location",
+  "locating": "Locating…",
+  "filterLabel": "Filter concerts",
+  "filters": {
+    "all": "All",
+    "free": "Free",
+    "community": "Community"
+  },
+  "searchingNote": "Searching the web for concerts — this can take 20–30 seconds…",
+  "unavailable": "Sorry, Smart Concert Search appears to be down at the moment. You can still search for concerts in {city} on these sites:",
+  "fallback": {
+    "query": "Beethoven concert {where}",
+    "eventbrite": "Good for free, school and charity concerts",
+    "bachtrack": "Classical concert listings for the city",
+    "google": "“{query}”"
+  },
+  "none": {
+    "all": "No concerts found near {place}.",
+    "free": "No free concerts found near {place}.",
+    "community": "No community concerts found near {place}."
+  },
+  "badges": {
+    "free": "Free",
+    "community": "Community"
+  },
+  "details": "Details ↗",
+  "footnote": "Found by AI web search. Check the event page before you go.",
+  "footnoteCached": "Found by AI web search (cached today). Check the event page before you go.",
+  "errors": {
+    "city_required": "Please enter a city name.",
+    "unknown_city": "We couldn't find a city called “{city}”. Check the spelling, or try a nearby larger city.",
+    "rate_limited": "Too many searches — try again later.",
+    "failed": "Concert search failed.",
+    "locate_unsupported": "Location isn't available in this browser.",
+    "locate_failed": "Couldn't work out your city — try typing it.",
+    "locate_denied": "Location permission was denied."
+  },
+  "privacy": {
+    "heading": "Privacy",
+    "items": [
+      "No cookies, analytics or ads. Music sourced from YouTube and the Internet Archive. YouTube may set cookies or display ads upon clicking play.",
+      "Your browser remembers volume and track progress, clear site data to remove it.",
+      "Concert search: the city you search for is sent to our server and to Anthropic's Claude API, which searches the web for events. Results are cached for a day.",
+      "“Use my location”: Your coordinates go to {bigDataCloud} to look up your city name"
+    ],
+    "bigDataCloud": "BigDataCloud"
+  }
+}
