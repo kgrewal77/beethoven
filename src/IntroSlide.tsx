@@ -42,7 +42,7 @@ const IntroSlide = ({ variant }: Props) => {
       />
 
       <h1 className="relative px-6 text-center font-serif text-6xl leading-[0.95] font-medium text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] md:text-8xl lg:text-9xl">
-        How did we get here?
+        Chords to Transcend Musical Eras To
       </h1>
 
       <a
@@ -56,7 +56,10 @@ const IntroSlide = ({ variant }: Props) => {
         Joseph Karl Stieler, 1820 ↗
       </a>
 
-      <div aria-hidden className="page-shade pointer-events-none absolute inset-0 bg-black" />
+      <div
+        aria-hidden
+        className="page-shade pointer-events-none absolute inset-0 bg-black"
+      />
     </section>
   );
 };
