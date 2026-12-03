@@ -147,7 +147,7 @@ const Playbill = ({ variant, scrollRef }: Props) => {
                     <li key={a.act}>
                       <div className="flex items-baseline justify-between gap-4">
                         <p className="font-serif text-xl font-semibold">
-                          <span className="mr-2 text-gold">{a.act}</span>
+                          <span className="mr-2 text-[#7a5c10]">{a.act}</span>
                           {a.title}
                         </p>
                         <p className="shrink-0 font-sans text-xs text-ink/60">

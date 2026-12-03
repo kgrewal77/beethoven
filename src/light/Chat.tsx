@@ -8,7 +8,7 @@ type Line = { id: number; user: ChatUser; text: string };
 // Oldest lines drop off past this (plenty for even very tall screens).
 const MAX_LINES = 1000;
 const PREFILL = 12;
-const YOU: ChatUser = { name: "you", color: "#e2504c" };
+const YOU: ChatUser = { name: "you", color: "#b3302b" };
 // Chat reacts when the visitor wrote over half of the latest lines (~one screen).
 const RECENT = 20;
 
@@ -33,6 +33,12 @@ const Chat = () => {
   );
   const [viewers, setViewers] = useState(() => Math.floor(rng.between(90, 240)));
   const [draft, setDraft] = useState("");
+  // Pause stops new bot lines, the viewer drift and auto-scroll (WCAG 2.2.2).
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(paused);
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
   const listRef = useRef<HTMLDivElement>(null);
 
   // Mirror for timers, which need the latest lines without re-subscribing.
@@ -64,6 +70,10 @@ const Chat = () => {
       timers.add(t);
     };
     const tick = () => {
+      if (pausedRef.current) {
+        later(tick, rng.between(800, 4000));
+        return;
+      }
       const burst = rng.chance(0.12) ? Math.floor(rng.between(3, 7)) : 1;
       for (let i = 0; i < burst; i++) {
         later(() => push(botLine()), i * 250);
@@ -71,10 +81,10 @@ const Chat = () => {
       later(tick, rng.between(800, 4000));
     };
     later(tick, rng.between(800, 4000));
-    const drift = setInterval(
-      () => setViewers((v) => Math.max(1, v + Math.round(rng.between(-3, 3)))),
-      3000,
-    );
+    const drift = setInterval(() => {
+      if (pausedRef.current) return;
+      setViewers((v) => Math.max(1, v + Math.round(rng.between(-3, 3))));
+    }, 3000);
     return () => {
       timers.forEach(clearTimeout);
       clearInterval(drift);
@@ -82,10 +92,13 @@ const Chat = () => {
     // rng/users are stable for the component's life.
   }, [rng, users]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Stick to the newest message.
+  // Stick to the newest message, unless paused (so people can read back).
+  // The visitor's own message always scrolls into view.
   useEffect(() => {
     const el = listRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && (!pausedRef.current || lines.at(-1)?.user === YOU)) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [lines]);
 
   const send = (e: React.FormEvent) => {
@@ -105,11 +118,28 @@ const Chat = () => {
     <aside className={`${styles.pixel} ${styles.chat}`} aria-label="Stream chat">
       <div className={styles.chatHead}>
         <span>Stream chat</span>
-        <span className={styles.viewers} aria-label={`${viewers} viewers`}>
-          {viewers}
+        <span className={styles.chatHeadRight}>
+          <span className={styles.viewers} aria-label={`${viewers} viewers`}>
+            {viewers}
+          </span>
+          <button
+            type="button"
+            className={styles.pause}
+            aria-pressed={paused}
+            onClick={() => setPaused((p) => !p)}
+          >
+            {paused ? "Resume" : "Pause"}
+          </button>
         </span>
       </div>
-      <div ref={listRef} className={styles.lines} aria-live="off">
+      <div
+        ref={listRef}
+        className={styles.lines}
+        aria-live="off"
+        role="region"
+        aria-label="Chat messages"
+        tabIndex={0}
+      >
         {lines.map((l) => (
           <div key={l.id} className={styles.line}>
             <b style={{ color: l.user.color }}>{l.user.name}:</b> {l.text}

@@ -198,13 +198,16 @@ const App = () => {
       {/* Dark site stays mounted (keeps the deck/gallery position and the
           player's state) but hidden and inert in light mode. */}
       <div hidden={light} inert={light} className={switched ? "mode-fade-in" : undefined}>
+      {/* Site title is the page's h1: always on screen, unlike the intro. */}
       <header className="fixed top-0 left-0 z-50 px-6 py-5 md:px-16">
-        <button
-          onClick={() => goTo(INTRO_PAGE)}
-          className="font-serif text-xl tracking-wide text-parchment"
-        >
-          Beethoven
-        </button>
+        <h1>
+          <button
+            onClick={() => goTo(INTRO_PAGE)}
+            className="font-serif text-xl tracking-wide text-parchment"
+          >
+            Beethoven
+          </button>
+        </h1>
       </header>
 
       {/* Page links: a row across the bottom (just above the player) on
@@ -219,7 +222,7 @@ const App = () => {
           className={`mr-1 border-r border-parchment/15 py-2 pr-3 pl-2 font-sans text-[10px] uppercase tracking-widest transition-colors md:mr-0 md:mb-2 md:border-r-0 md:p-0 ${
             current === INTRO_PAGE
               ? "text-gold"
-              : "text-parchment/50 hover:text-parchment/80 md:text-parchment/30 md:hover:text-parchment/70"
+              : "text-parchment/60 hover:text-parchment/90"
           }`}
         >
           Home
@@ -230,13 +233,13 @@ const App = () => {
             <button
               key={s.number}
               onClick={() => goTo(page)}
-              aria-label={symphonyTitle(s)}
+              aria-label={`${s.numeral}, ${symphonyTitle(s)}`}
               aria-current={page === current ? "page" : undefined}
               title={symphonyTitle(s)}
-              className={`min-w-7 shrink-0 px-1 py-2 font-serif text-sm transition-colors md:min-w-0 md:p-0 ${
+              className={`min-w-10 shrink-0 px-1 py-2 font-serif text-sm transition-colors md:min-w-0 md:p-0 ${
                 page === current
                   ? "text-gold"
-                  : "text-parchment/50 hover:text-parchment/80 md:text-parchment/30 md:hover:text-parchment/70"
+                  : "text-parchment/60 hover:text-parchment/90"
               }`}
             >
               {s.numeral}
@@ -249,7 +252,7 @@ const App = () => {
           className={`ml-1 border-l border-parchment/15 py-2 pl-3 pr-2 font-sans text-[10px] uppercase tracking-widest transition-colors md:mt-2 md:ml-0 md:border-l-0 md:p-0 ${
             current === CONCERTS_PAGE
               ? "text-gold"
-              : "text-parchment/50 hover:text-parchment/80 md:text-parchment/30 md:hover:text-parchment/70"
+              : "text-parchment/60 hover:text-parchment/90"
           }`}
         >
           Live
@@ -257,11 +260,11 @@ const App = () => {
         <button
           onClick={() => goTo(PLAYBILL_PAGE)}
           aria-current={current === PLAYBILL_PAGE ? "page" : undefined}
-          aria-label="Programme: about the engineer"
+          aria-label="Bio: programme about the engineer"
           className={`py-2 pl-1 pr-2 font-sans text-[10px] uppercase tracking-widest transition-colors md:p-0 ${
             current === PLAYBILL_PAGE
               ? "text-gold"
-              : "text-parchment/50 hover:text-parchment/80 md:text-parchment/30 md:hover:text-parchment/70"
+              : "text-parchment/60 hover:text-parchment/90"
           }`}
         >
           Bio

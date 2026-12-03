@@ -73,13 +73,13 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
             }`}
           >
             <div>
-              <dt className="text-xs uppercase tracking-widest text-parchment/40">
+              <dt className="text-xs uppercase tracking-widest text-parchment/60">
                 Composed
               </dt>
               <dd className="mt-1 text-parchment/85">{s.composed}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-widest text-parchment/40">
+              <dt className="text-xs uppercase tracking-widest text-parchment/60">
                 Premiere
               </dt>
               <dd className="mt-1 text-parchment/85">{s.premiere}</dd>
@@ -87,7 +87,7 @@ const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
           </dl>
           {s.recording && (
             <figure className="mt-5 border-t border-parchment/10 pt-4 font-sans text-xs text-parchment/60 md:mt-8 md:pt-5 md:text-sm">
-              <figcaption className="uppercase tracking-widest text-parchment/40">
+              <figcaption className="uppercase tracking-widest text-parchment/60">
                 Recording
               </figcaption>
               <p className="mt-2 text-parchment/85">

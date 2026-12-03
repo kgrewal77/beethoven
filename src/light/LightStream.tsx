@@ -222,7 +222,7 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
     <div className={styles.app} data-bio={showBio || undefined}>
       {/* Same site title as dark mode (top left), in black */}
       <header className="fixed top-0 left-0 z-50 px-6 py-5 md:px-16">
-        <p className="font-serif text-xl tracking-wide text-black">Beethoven</p>
+        <h1 className="font-serif text-xl tracking-wide text-black">Beethoven</h1>
       </header>
       <Chat />
       <main className={styles.stage}>

@@ -732,7 +732,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     return (
       <>
         {showConsent && (
-          <div className={styles.consentToast}>
+          <section className={styles.consentToast} aria-label="Background music">
             <p className={styles.consentText}>Play background music?</p>
             <div className={styles.consentActions}>
               <button
@@ -748,10 +748,10 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
                 No
               </button>
             </div>
-          </div>
+          </section>
         )}
 
-        <div className={styles.player}>
+        <section className={styles.player} aria-label="Music player">
           <div className={styles.controlsRow}>
             <button
               className={styles.playButton}
@@ -854,7 +854,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
               }
             }}
           />
-        </div>
+        </section>
       </>
     );
   },

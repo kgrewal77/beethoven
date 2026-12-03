@@ -43,8 +43,8 @@ const reactions = [
 export const makeReaction = (rng: Rng) => rng.pick(reactions);
 
 // Light blues and slates, with purple kept rare (minor accent).
-const nameColors = ["#2f86c2", "#4aa3d8", "#2b3440", "#3b9e8f", "#5a6fd6"] as const;
-const LILAC_NAME = "#8a72d1";
+const nameColors = ["#22679a", "#1d6a62", "#2b3440", "#3f4fb0", "#3d5f7f"] as const;
+const LILAC_NAME = "#634bb0";
 
 export type ChatUser = { name: string; color: string };
 

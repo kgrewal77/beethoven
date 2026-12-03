@@ -41,9 +41,9 @@ const IntroSlide = ({ variant }: Props) => {
         className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.25),rgba(0,0,0,0.7))]"
       />
 
-      <h1 className="relative px-6 text-center font-serif text-6xl leading-[0.95] font-medium text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] md:text-8xl lg:text-9xl">
-        Bold Chords to Transcend Musical Eras To
-      </h1>
+      <h2 className="relative px-6 text-center font-serif text-6xl leading-[0.95] font-medium text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] md:text-8xl lg:text-9xl">
+        Chill Chords to Compose To
+      </h2>
 
       <a
         href={SOURCE}

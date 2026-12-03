@@ -135,7 +135,7 @@ const Concerts = () => {
             placeholder="Enter a city"
             aria-label="City"
             maxLength={80}
-            className="min-w-0 flex-1 rounded-full border border-parchment/20 bg-transparent px-5 py-2 text-sm text-parchment placeholder:text-parchment/40 focus:border-gold focus:outline-none"
+            className="min-w-0 flex-1 rounded-full border border-parchment/20 bg-transparent px-5 py-2 text-sm text-parchment placeholder:text-parchment/60 focus:border-gold focus:outline-none"
           />
           <button
             type="submit"
@@ -220,7 +220,7 @@ const Concerts = () => {
                       className="block rounded-xl border border-gold/40 px-4 py-3 transition hover:border-gold hover:bg-gold/10"
                     >
                       <span className="text-gold">{l.name} ↗</span>
-                      <span className="block text-xs text-parchment/50">
+                      <span className="block text-xs text-parchment/60">
                         {l.note}
                       </span>
                     </a>
@@ -234,7 +234,7 @@ const Concerts = () => {
         {results && status === "idle" && (
           <ul className="mt-4 divide-y divide-parchment/10 border-y border-parchment/10">
             {shown.length === 0 && (
-              <li className="py-8 text-parchment/50">
+              <li className="py-8 text-parchment/60">
                 No {filter === "all" ? "" : `${filter} `}concerts found near{" "}
                 {results.place}.
               </li>
@@ -249,7 +249,7 @@ const Concerts = () => {
                     {dateFmt.format(localDate(c.date))}
                   </div>
                   {c.time && (
-                    <div className="text-xs text-parchment/50">
+                    <div className="text-xs text-parchment/60">
                       {formatTime(c.time)}
                     </div>
                   )}
@@ -271,7 +271,7 @@ const Concerts = () => {
                   <p className="mt-1 text-parchment/70">
                     {c.program.join(" · ")}
                   </p>
-                  <p className="mt-1 font-sans text-sm text-parchment/50">
+                  <p className="mt-1 font-sans text-sm text-parchment/60">
                     {c.performers} — {c.venue}, {c.city}
                     {!c.free && c.price && ` · ${c.price}`}
                   </p>
@@ -290,13 +290,13 @@ const Concerts = () => {
         )}
 
         {results && (
-          <p className="mt-6 font-sans text-xs text-parchment/30">
+          <p className="mt-6 font-sans text-xs text-parchment/60">
             Found by AI web search{results.cached ? " (cached today)" : ""}.
             Check the event page before you go.
           </p>
         )}
 
-        <footer className="mt-24 border-t border-parchment/10 pt-8 font-sans text-xs leading-relaxed text-parchment/45">
+        <footer className="mt-24 border-t border-parchment/10 pt-8 font-sans text-xs leading-relaxed text-parchment/60">
           <h2 className="mb-3 text-[10px] uppercase tracking-widest text-parchment/60">
             Privacy
           </h2>

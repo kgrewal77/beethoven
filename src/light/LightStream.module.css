@@ -3,10 +3,10 @@
   --snow: #faf1dc;
   --mist: #f3e4c0;
   --sky: #7ec8f2;
-  --sky-deep: #2f86c2;
+  --sky-deep: #22679a;
   --slate: #2b3440;
   --lilac: #b9a6e8;
-  --red: #e2504c;
+  --red: #b3302b;
   --px: "Silkscreen", monospace;
 
   position: fixed;
@@ -44,6 +44,26 @@
 
 .viewers {
   color: var(--sky-deep);
+}
+
+.chatHeadRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pause {
+  padding: 2px 8px;
+  border: 2px solid var(--slate);
+  background: var(--snow);
+  color: var(--slate);
+  font: 11px var(--px);
+  cursor: pointer;
+}
+
+.pause:hover,
+.pause[aria-pressed="true"] {
+  background: var(--sky);
 }
 
 .viewers::before {
@@ -146,10 +166,17 @@
 
 .info {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 12px 16px;
   padding: 14px 16px;
+}
+
+/* Title + credit take the room; once under ~16rem the button wraps below. */
+.info > div {
+  flex: 1 1 16rem;
+  min-width: 0;
 }
 
 .live {
@@ -179,6 +206,8 @@
 
 .credit a {
   color: var(--sky-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .channel {
