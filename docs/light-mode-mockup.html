@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Light mode mockup — Pixel Stream</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Inter:wght@400;500&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --snow: #faf1dc; --mist: #f3e4c0; --sky: #7ec8f2; --sky-deep: #2f86c2;
+    --slate: #2b3440; --lilac: #b9a6e8;
+    --ink: #0f0e0c; --parchment: #ece4d4; --gold: #c9a227;
+    --px: "Silkscreen", monospace; --sans: "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: var(--snow); color: var(--slate); font-family: var(--sans); }
+
+  .pixel { border: 3px solid var(--slate); box-shadow: 4px 4px 0 var(--sky); }
+
+  /* Toggle shows the OTHER mode's style: in light mode it is dark-themed */
+  .toggle {
+    position: fixed; top: 14px; right: 18px; z-index: 10;
+    background: var(--ink); color: var(--parchment); border: 1px solid var(--gold);
+    font: 500 18px "Cormorant Garamond", serif; letter-spacing: .05em;
+    padding: 6px 16px; border-radius: 999px; cursor: pointer;
+  }
+  .toggle:hover { color: var(--gold); }
+
+  .app {
+    height: 100dvh; display: grid; gap: 18px; padding: 64px 18px 18px;
+    grid-template-columns: minmax(280px, 26%) 1fr;
+  }
+
+  /* Chat */
+  .chat { display: flex; flex-direction: column; min-height: 0; background: var(--mist); }
+  .chat-head { display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; border-bottom: 3px solid var(--slate); font: 13px var(--px); }
+  .viewers { color: var(--sky-deep); }
+  .viewers::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #e2504c; margin-right: 6px; }
+  .lines { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; }
+  .lines::-webkit-scrollbar { width: 8px; } .lines::-webkit-scrollbar-thumb { background: var(--sky); }
+  .line { animation: in 150ms ease-out; word-wrap: break-word; }
+  .line b { font: 12px var(--px); margin-right: 4px; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .line { animation: none; } }
+  .chat-input { display: flex; gap: 8px; padding: 10px; border-top: 3px solid var(--slate); }
+  .chat-input input { flex: 1; border: 2px solid var(--slate); padding: 6px 8px; font: 13px var(--sans); background: var(--snow); }
+  .chat-input button { font: 12px var(--px); background: var(--sky); border: 2px solid var(--slate); padding: 0 10px; cursor: pointer; }
+
+  /* Stage */
+  .stage { display: grid; grid-template-rows: 50% auto 1fr; gap: 18px; min-height: 0; }
+  .video { position: relative; background: var(--slate); overflow: hidden; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .info { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; }
+  .live { font: 12px var(--px); background: #e2504c; color: #fff; padding: 3px 8px; margin-right: 10px; }
+  .title { font: 18px var(--px); color: var(--slate); }
+  .credit { margin-top: 6px; font-size: 14px; color: #5a6675; }
+  .credit a, .channel { color: var(--sky-deep); }
+  .channel { font: 13px var(--px); text-decoration: none; border: 2px solid var(--sky-deep); padding: 8px 12px; background: var(--snow); white-space: nowrap; }
+  .channel:hover { background: var(--sky); color: var(--slate); }
+  .tag { font: 11px var(--px); background: var(--lilac); color: var(--slate); padding: 2px 6px; margin-left: 6px; }
+  .about { padding: 16px; overflow: auto; background: var(--mist); }
+  .about h2 { font: 14px var(--px); color: var(--sky-deep); margin-bottom: 8px; }
+  .about p { font-size: 14px; line-height: 1.6; max-width: 60ch; }
+
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .stage { order: -1; grid-template-rows: auto auto; }
+    .video { aspect-ratio: 16/9; }
+    .about { display: none; }
+  }
+</style>
+</head>
+<body>
+<button class="toggle" title="Switch to dark mode">Dark mode</button>
+
+<div class="app">
+  <aside class="chat pixel" aria-label="Stream chat">
+    <div class="chat-head"><span>Stream chat</span><span class="viewers" id="viewers">128</span></div>
+    <div class="lines" id="lines" aria-live="off"></div>
+    <form class="chat-input" onsubmit="event.preventDefault(); say(this.msg.value); this.msg.value='';">
+      <input name="msg" placeholder="Say something..." autocomplete="off" />
+      <button>Chat</button>
+    </form>
+  </aside>
+
+  <main class="stage">
+    <div class="video pixel">
+      <iframe
+        src="https://www.youtube.com/embed/x4AR7BuYwgQ?autoplay=1&mute=1&loop=1&playlist=x4AR7BuYwgQ&controls=1&rel=0"
+        title="Lofi Beethoven" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    </div>
+    <div class="info pixel">
+      <div>
+        <span class="live">Live</span><span class="title">Lofi Beethoven</span><span class="tag">study</span>
+        <p class="credit">Video by <a href="https://www.youtube.com/watch?v=x4AR7BuYwgQ" target="_blank" rel="noopener">[channel name]</a> on YouTube. All credit to the original creator.</p>
+      </div>
+      <a class="channel" href="https://www.youtube.com/watch?v=x4AR7BuYwgQ" target="_blank" rel="noopener">Visit channel &#8599;</a>
+    </div>
+    <section class="about pixel">
+      <h2>About this stream</h2>
+      <p>Text TBD. Placeholder: Beethoven, slowed down and lo-fied, on loop. Pull up a chair, the chat is friendly and entirely imaginary.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Seeded PRNG (mulberry32). ?seed=123 for a repeatable chat.
+  const seed = Number(new URLSearchParams(location.search).get("seed")) || Date.now();
+  const rng = (a => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(seed);
+  const pick = xs => xs[Math.floor(rng() * xs.length)];
+  const between = (lo, hi) => lo + rng() * (hi - lo);
+
+  const adj = ["sleepy","cozy","moonlit","rainy","quiet","mellow","tiny","velvet","sunny","drowsy","pastel","lazy"];
+  const noun = ["sonata","owl","cello","fugue","teacup","fox","piano","metronome","cloud","allegro","maestro","frog"];
+  const pieces = ["Moonlight","Für Elise","the 5th","Ode to Joy","the Pathétique","the 7th"];
+  const msgs = [
+    "this slaps", "studying for 4 hrs now", "beethoven would approve", "{piece} lofi when", "hi chat",
+    "rain + this = perfect", "anyone else on finals week", "the vinyl crackle tho", "back from coffee",
+    "hi {user}!", "chat is so wholesome", "deaf composer, banger beats", "lo-fi ludwig", "{piece} goes hard",
+    "brb feeding my cat", "first time here, love it", "this is my 3am playlist", "zzz", "same",
+    "who else is coding rn", "taking notes to this", "is this {piece}?", "vibes", "lofi > everything",
+  ];
+  const colors = ["#2f86c2","#4aa3d8","#8a72d1","#2b3440","#3b9e8f","#5a6fd6"];
+  const users = Array.from({ length: 30 }, () => ({
+    name: `${pick(adj)}_${pick(noun)}${rng() < .5 ? Math.floor(between(10, 99)) : ""}`,
+    color: rng() < .15 ? "#8a72d1" : pick(colors),
+  }));
+
+  const lines = document.getElementById("lines");
+  const add = (user, text) => {
+    const el = document.createElement("div");
+    el.className = "line";
+    el.innerHTML = `<b style="color:${user.color}"></b>`;
+    el.firstChild.textContent = user.name + ":";
+    el.append(" " + text);
+    lines.append(el);
+    while (lines.children.length > 80) lines.firstChild.remove();
+    lines.scrollTop = lines.scrollHeight;
+  };
+  const randomMsg = () => pick(msgs).replace("{piece}", pick(pieces)).replace("{user}", pick(users).name);
+  const say = text => text.trim() && add({ name: "you", color: "#e2504c" }, text.trim());
+
+  for (let i = 0; i < 12; i++) add(pick(users), randomMsg());
+  const tick = () => {
+    const burst = rng() < .12 ? Math.floor(between(3, 7)) : 1;
+    for (let i = 0; i < burst; i++) setTimeout(() => add(pick(users), randomMsg()), i * 250);
+    setTimeout(tick, between(800, 4000));
+  };
+  tick();
+
+  let viewers = Math.floor(between(90, 240));
+  const vEl = document.getElementById("viewers");
+  setInterval(() => { viewers = Math.max(1, viewers + Math.round(between(-3, 3))); vEl.textContent = viewers; }, 3000);
+</script>
+</body>
+</html>

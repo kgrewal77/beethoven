@@ -4,7 +4,22 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Beethoven — The Nine Symphonies</title>
+    <!-- Declared per mode so phone browsers' auto dark mode never repaints
+         the light page ("only light" opts out of forced darkening). -->
+    <meta name="color-scheme" content="dark" />
+    <title>Beethoven's Symphonies</title>
+    <script>
+      // Apply the saved mode before first paint (no dark flash in light mode).
+      try {
+        if (localStorage.getItem("mode") === "light") {
+          document.documentElement.dataset.mode = "light";
+          document.title = "Beethoven's Beats";
+          document
+            .querySelector('meta[name="color-scheme"]')
+            .setAttribute("content", "only light");
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

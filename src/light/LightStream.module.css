@@ -1,0 +1,386 @@
+/* Light mode palette: warm butter-parchment, light blue accent, a touch of lilac. */
+.app {
+  --snow: #faf1dc;
+  --mist: #f3e4c0;
+  --sky: #7ec8f2;
+  --sky-deep: #2f86c2;
+  --slate: #2b3440;
+  --lilac: #b9a6e8;
+  --red: #e2504c;
+  --px: "Silkscreen", monospace;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 26%) 1fr;
+  gap: 18px;
+  padding: 72px 18px 18px;
+  background: var(--snow);
+  color: var(--slate);
+  font-family: var(--font-sans);
+}
+
+.pixel {
+  border: 3px solid var(--slate);
+  box-shadow: 4px 4px 0 var(--sky);
+}
+
+/* Chat */
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--mist);
+}
+
+.chatHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 3px solid var(--slate);
+  font: 13px var(--px);
+}
+
+.viewers {
+  color: var(--sky-deep);
+}
+
+.viewers::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  background: var(--red);
+}
+
+.lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  scrollbar-color: var(--sky) transparent;
+}
+
+.line {
+  overflow-wrap: anywhere;
+  animation: lineIn 150ms ease-out;
+}
+
+.line b {
+  margin-right: 2px;
+  font: 12px var(--px);
+}
+
+@keyframes lineIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    animation: none;
+  }
+}
+
+.chatInput {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 3px solid var(--slate);
+}
+
+.chatInput input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 2px solid var(--slate);
+  background: var(--snow);
+  color: var(--slate);
+  font: 13px var(--font-sans);
+}
+
+.chatInput button {
+  padding: 0 10px;
+  border: 2px solid var(--slate);
+  background: var(--sky);
+  color: var(--slate);
+  font: 12px var(--px);
+  cursor: pointer;
+}
+
+.chatInput button:hover {
+  background: var(--sky-deep);
+  color: var(--snow);
+}
+
+/* Stage */
+.stage {
+  display: grid;
+  grid-template-rows: 50% auto 1fr;
+  gap: 18px;
+  min-height: 0;
+}
+
+.video {
+  position: relative;
+  overflow: hidden;
+  background: var(--slate);
+}
+
+.video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+}
+
+.live {
+  margin-right: 10px;
+  padding: 3px 8px;
+  background: var(--red);
+  color: #fff;
+  font: 12px var(--px);
+}
+
+.title {
+  font: 18px var(--px);
+}
+
+.tag {
+  margin-left: 8px;
+  padding: 2px 6px;
+  background: var(--lilac);
+  font: 11px var(--px);
+}
+
+.credit {
+  margin-top: 6px;
+  color: #5a6675;
+  font-size: 14px;
+}
+
+.credit a {
+  color: var(--sky-deep);
+}
+
+.channel {
+  padding: 8px 12px;
+  border: 2px solid var(--sky-deep);
+  background: var(--snow);
+  color: var(--sky-deep);
+  font: 13px var(--px);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.channel:hover {
+  background: var(--sky);
+  color: var(--slate);
+}
+
+.about {
+  overflow: auto;
+  padding: 16px;
+  background: var(--mist);
+}
+
+.aboutHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.about h2 {
+  color: var(--sky-deep);
+  font: 14px var(--px);
+}
+
+.role {
+  margin-top: 4px;
+  color: #5a6675;
+  font-size: 13px;
+}
+
+.about > p {
+  max-width: 72ch;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.socials {
+  display: flex;
+  gap: 8px;
+}
+
+.socials a {
+  padding: 6px 10px;
+  border: 2px solid var(--slate);
+  background: var(--sky);
+  box-shadow: 3px 3px 0 var(--slate);
+  color: var(--slate);
+  font: 12px var(--px);
+  text-decoration: none;
+}
+
+.socials a:hover {
+  background: var(--sky-deep);
+  color: var(--snow);
+}
+
+.socials a:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--slate);
+}
+
+/* Skills as video tags: small pills that wrap. */
+.skillTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skillTags li {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--snow);
+  border: 2px solid var(--sky);
+  color: var(--sky-deep);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Stream-style info panels: small cards that wrap to fit. */
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.panels > div {
+  padding: 8px 10px;
+  border: 2px solid var(--slate);
+  background: var(--snow);
+}
+
+.panels dt {
+  margin-bottom: 4px;
+  color: var(--sky-deep);
+  font: 11px var(--px);
+}
+
+.panels dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pixel :focus-visible,
+.channel:focus-visible {
+  outline: 3px solid var(--sky-deep);
+  outline-offset: 2px;
+}
+
+/* Phones: video on top, chat fills the rest; still one screen. */
+@media (max-width: 768px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    padding: 64px 12px 12px;
+    gap: 12px;
+  }
+
+  .stage {
+    order: -1;
+    grid-template-rows: auto auto;
+    gap: 12px;
+  }
+
+  .video {
+    aspect-ratio: 16 / 9;
+  }
+
+  .info {
+    padding: 10px 12px;
+  }
+
+  .channel,
+  .about {
+    display: none;
+  }
+
+  /* Swapped to the bio: video stays, bio replaces credit + chat. Chat stays
+     mounted (hidden) so it keeps flowing while you read. */
+  .app[data-bio] {
+    grid-template-rows: 1fr;
+  }
+
+  .app[data-bio] .chat,
+  .app[data-bio] .info {
+    display: none;
+  }
+
+  .app[data-bio] .stage {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .app[data-bio] .about {
+    display: block;
+  }
+}
+
+/* Swap buttons exist only on phones. */
+.bioToggle {
+  display: none;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 2px solid var(--slate);
+  background: var(--lilac);
+  box-shadow: 3px 3px 0 var(--slate);
+  color: var(--slate);
+  font: 12px var(--px);
+  cursor: pointer;
+}
+
+.bioToggle:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--slate);
+}
+
+.backToStream {
+  margin-bottom: 12px;
+  background: var(--sky);
+}
+
+/* Shown only where the bio panel is hidden (the phone layout above). Kept
+   after the base rule so it wins. */
+@media (max-width: 768px) {
+  .bioToggle {
+    display: block;
+  }
+}

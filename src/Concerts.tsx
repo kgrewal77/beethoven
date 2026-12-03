@@ -99,7 +99,7 @@ const Concerts = () => {
   return (
     <section
       id="concerts"
-      className="min-h-full bg-ink-2 px-6 pt-28 pb-48 md:px-16 md:pb-40"
+      className="min-h-full bg-ink-2 px-10 pt-28 pb-48 md:px-24 md:pb-40"
     >
       <div className="mx-auto max-w-4xl">
         <p className="font-sans text-xs uppercase tracking-[0.35em] text-gold">
@@ -267,25 +267,13 @@ const Concerts = () => {
           </h2>
           <ul className="space-y-2">
             <li>
-              No cookies, analytics or ads. Fonts and images are served from
-              this site.
+              No cookies, analytics or ads. Music sourced from YouTube and the
+              Internet Archive. YouTube may set cookies or display ads upon
+              clicking play.
             </li>
             <li>
-              Your browser remembers your volume for each track, and the last
-              city you searched, so they're there next time. This stays on
-              your device; clear site data to remove it.
-            </li>
-            <li>
-              Music streams from the{" "}
-              <a
-                href="https://archive.org/about/terms"
-                target="_blank"
-                rel="noreferrer"
-                className="underline decoration-parchment/20 hover:text-parchment/70"
-              >
-                Internet Archive
-              </a>
-              , which sees your IP address like any site you load media from.
+              Your browser remembers volume and track progress, clear site data
+              to remove it.
             </li>
             <li>
               Concert search: the city you search for is sent to our server
@@ -293,17 +281,16 @@ const Concerts = () => {
               events. Results are cached for a day.
             </li>
             <li>
-              “Use my location” only runs when you tap it and allow it in your
-              browser. Your coordinates go to{" "}
+              “Use my location”: Your coordinates go to{" "}
               <a
                 href="https://www.bigdatacloud.com/privacy-policy"
                 target="_blank"
                 rel="noreferrer"
-                className="underline decoration-parchment/20 hover:text-parchment/70"
+                className="text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright"
               >
                 BigDataCloud
               </a>{" "}
-              to look up your city name; only the city is used after that.
+              to look up your city name
             </li>
           </ul>
         </footer>

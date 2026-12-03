@@ -78,11 +78,17 @@ export const useDeck = ({ count, getScroller, enabled = true }: Options) => {
       return Math.min(Math.max(value, min), max);
     };
 
-    // Inside a scrollable page, only a pull-down from its very top is ours.
+    // Whether a scrollable page is already at the edge we're moving toward.
+    const atTopEdge = (el: HTMLElement) => el.scrollTop <= 0;
+    const atBottomEdge = (el: HTMLElement) =>
+      el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+
+    // Inside a scrollable page, the deck only takes over once it has scrolled
+    // to the edge in that direction (top going back, bottom going forward).
     const scrollerOwns = (towardBack: boolean) => {
       const el = getScroller(currentRef.current);
       if (!el) return false;
-      return !(towardBack && el.scrollTop <= 0);
+      return towardBack ? !atTopEdge(el) : !atBottomEdge(el);
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -112,6 +118,7 @@ export const useDeck = ({ count, getScroller, enabled = true }: Options) => {
     let startT = 0;
     let tracking = false;
     let atTop = false;
+    let atBottom = false;
 
     const onTouchStart = (e: TouchEvent) => {
       const onSlider = (e.target as HTMLElement).closest?.("input[type=range]");
@@ -123,13 +130,14 @@ export const useDeck = ({ count, getScroller, enabled = true }: Options) => {
       startY = e.touches[0].clientY;
       startT = performance.now();
       const el = getScroller(currentRef.current);
-      atTop = !el || el.scrollTop <= 0;
+      atTop = !el || atTopEdge(el);
+      atBottom = !el || atBottomEdge(el);
     };
 
     const onTouchMove = (e: TouchEvent) => {
       if (!tracking) return;
       const p = (startY - e.touches[0].clientY) / innerHeight;
-      if (getScroller(currentRef.current) && !(atTop && p < 0)) {
+      if (getScroller(currentRef.current) && !((atTop && p < 0) || (atBottom && p > 0))) {
         if (drag.current !== 0) paint(0, false);
         return; // native scrolling inside the page
       }

@@ -7,6 +7,8 @@ import {
   useState,
 } from "react";
 import styles from "./AudioPlayer.module.css";
+import { numeralArtwork, numeralArtworkNow } from "./mediaArtwork.ts";
+import { numeralIcon, setFavicon } from "./favicon.ts";
 
 export type Track = {
   /** One file, or several played back to back as a single seamless track. */
@@ -17,6 +19,10 @@ export type Track = {
    * seek bar and length all count from here; nothing before it is playable.
    */
   clipStart?: number;
+  /** For the phone/OS media controls: who's playing. */
+  artist?: string;
+  /** For the media controls' artwork: the symphony numeral drawn on ink. */
+  numeral?: string;
 };
 
 const partsOf = (track: Track) =>
@@ -26,6 +32,20 @@ const clipOf = (track: Track) => track.clipStart ?? 0;
 
 const DEFAULT_VOLUME = 1;
 const VOLUMES_KEY = "player:volumes";
+
+// Where each track was left (track time, seconds), keyed by title, so a
+// return visit resumes there.
+const PROGRESS_KEY = "player:progress";
+const PROGRESS_SAVE_EVERY = 5; // seconds of playback between saves
+
+const loadProgress = (): Record<string, number> => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+};
 
 const loadVolumes = (): Record<string, number> => {
   try {
@@ -170,17 +190,49 @@ export type AudioPlayerHandle = {
   transitionBack: (title: string, fadeMs: number) => Promise<void>;
   /** Resumes `track` where it was left if previously played, else starts fresh. */
   switchTo: (track: Track, fadeMs: number) => Promise<void>;
+  /** Pauses right away, cancelling any fade. Returns whether it was playing. */
+  pause: () => boolean;
+  /** Resumes playback where it was paused, fading in over fadeMs. */
+  resume: (fadeMs?: number) => Promise<void>;
 };
 
-const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
-  ({ tracks }, ref) => {
+type Props = {
+  tracks: Track[];
+  /** Sound consent shared with light mode: null = not asked yet. */
+  consent: boolean | null;
+  onConsent: (accepted: boolean) => void;
+  /** Owns the phone/OS media controls (false while light mode has them). */
+  active: boolean;
+};
+
+/**
+ * Sets the OS media controls' title/artist/artwork for `track`. Returns
+ * whether the artwork was included. Playback state is left to the <audio>
+ * play/pause events: mid-swap the element briefly reports paused, and
+ * telling the OS "paused" then can make it drop the widget.
+ */
+const setMediaSession = (track: Track) => {
+  if (!("mediaSession" in navigator)) return true;
+  const ms = navigator.mediaSession;
+  const art = track.numeral ? numeralArtworkNow(track.numeral) : undefined;
+  ms.metadata = new MediaMetadata({
+    title: track.title,
+    artist: track.artist ?? "Ludwig van Beethoven",
+    album: "Beethoven — The Nine Symphonies",
+    artwork: art ? [{ src: art, sizes: "512x512", type: "image/png" }] : [],
+  });
+  return !!art || !track.numeral;
+};
+
+const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
+  ({ tracks, consent, onConsent, active }, ref) => {
     const audioRef = useRef<HTMLAudioElement>(null);
     const [trackIndex, setTrackIndex] = useState(0);
     const [currentTrack, setCurrentTrack] = useState<Track | undefined>(
       tracks[0],
     );
     const [isPlaying, setIsPlaying] = useState(false);
-    const [showConsent, setShowConsent] = useState(tracks.length > 0);
+    const showConsent = consent === null && tracks.length > 0;
     // Position/duration across the whole track, spanning all of its parts.
     const [currentTime, setCurrentTime] = useState(0);
     // Duration of each part file, keyed by src; ref mirror for callbacks.
@@ -237,6 +289,35 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
       audio.src = partsOf(track)[part];
       audio.currentTime = local;
       setCurrentTime(time);
+      // Tell the OS controls now, before the new track starts playing, and
+      // drop the old track's progress (the new length isn't known yet).
+      publishMetadata(track);
+      if (activeRef.current && "mediaSession" in navigator) {
+        try {
+          navigator.mediaSession.setPositionState();
+        } catch {
+          // not supported
+        }
+      }
+    };
+
+    // Whether this player owns the OS media controls (mirror of `active`).
+    // Synced before the media effects below, which run after this one.
+    const activeRef = useRef(active);
+    useEffect(() => {
+      activeRef.current = active;
+    }, [active]);
+
+    // Pushes `track`'s title/artist/artwork to the phone/OS media controls.
+    const publishMetadata = (track: Track) => {
+      if (!activeRef.current) return;
+      const hasArt = setMediaSession(track);
+      // Artwork not drawn yet: publish again once it is, if still current.
+      if (!hasArt && track.numeral) {
+        numeralArtwork(track.numeral).then((src) => {
+          if (src && currentTrackRef.current === track) publishMetadata(track);
+        });
+      }
     };
 
     // Snapshot of tracks we've faded away from: title -> { track, time }, so
@@ -251,17 +332,65 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
     // without waiting for a re-render.
     const currentTrackRef = useRef(currentTrack);
 
+    // Saved positions from earlier visits, and a helper to update them.
+    const progressRef = useRef<Record<string, number>>({});
+    const lastSavedRef = useRef(0);
+    const saveProgress = (title: string, time: number) => {
+      progressRef.current = { ...progressRef.current, [title]: Math.max(0, time) };
+      lastSavedRef.current = time;
+      try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressRef.current));
+      } catch {
+        // storage full/blocked: still works for this visit
+      }
+    };
+    const currentPosition = () => {
+      const audio = audioRef.current;
+      const track = currentTrackRef.current;
+      if (!audio || !track) return undefined;
+      return { track, time: partOffset(track, partIndexRef.current) + audio.currentTime };
+    };
+
     useEffect(() => {
       const audio = audioRef.current;
       if (audio && tracks[0] && !audio.src) {
-        partIndexRef.current = 0;
-        audio.src = partsOf(tracks[0])[0];
-        // Seek to the clip start (applied once metadata loads).
-        audio.currentTime = clipOf(tracks[0]);
+        // Every track resumes where it was left on an earlier visit.
+        progressRef.current = loadProgress();
+        for (const t of tracks) {
+          const time = progressRef.current[t.title];
+          if (time > 0) departedTracks.current.set(t.title, { track: t, time });
+        }
+        const start = progressRef.current[tracks[0].title] ?? 0;
+        const { part, local } = locate(tracks[0], start);
+        partIndexRef.current = part;
+        audio.src = partsOf(tracks[0])[part];
+        // Applied once metadata loads (includes the clip start).
+        audio.currentTime = local;
         audio.volume = volumesRef.current[tracks[0].title] ?? DEFAULT_VOLUME;
-        setCurrentTime(0);
+        setCurrentTime(start);
       }
-    }, [tracks]);
+      // locate only reads refs.
+    }, [tracks]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Save the spot when the visitor leaves or hides the page. Goes through
+    // a ref so the listener always uses the latest helpers.
+    const saveNowRef = useRef(() => {});
+    useEffect(() => {
+      saveNowRef.current = () => {
+        const pos = currentPosition();
+        if (pos) saveProgress(pos.track.title, pos.time);
+      };
+    });
+    useEffect(() => {
+      const save = () => saveNowRef.current();
+      window.addEventListener("pagehide", save);
+      const onHidden = () => document.visibilityState === "hidden" && save();
+      document.addEventListener("visibilitychange", onHidden);
+      return () => {
+        window.removeEventListener("pagehide", save);
+        document.removeEventListener("visibilitychange", onHidden);
+      };
+    }, []);
 
     // For multi-part tracks, read every part's duration up front so the seek
     // bar and clock can show the full length.
@@ -328,7 +457,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
     };
 
     const handleConsent = (accepted: boolean) => {
-      setShowConsent(false);
+      onConsent(accepted);
       if (accepted) {
         audioRef.current?.play();
         setIsPlaying(true);
@@ -340,6 +469,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
         audioRef.current?.pause();
       } else {
         audioRef.current?.play();
+        // Pressing play is agreeing to sound: the popup goes away.
+        if (consent !== true) onConsent(true);
       }
       setIsPlaying(!isPlaying);
     };
@@ -350,6 +481,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
       const nextTrack = tracks[nextIndex];
       const audio = audioRef.current;
       setTrackIndex(nextIndex);
+      // A ref, written outside render: safe despite the lint heuristic.
+      // eslint-disable-next-line react/immutability
       currentTrackRef.current = nextTrack;
       setCurrentTrack(nextTrack);
       if (audio) {
@@ -370,12 +503,18 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
         audio.src = parts[partIndexRef.current];
         audio.play();
       } else {
+        // Finished: next visit starts this one from the top.
+        saveProgress(track.title, 0);
+        departedTracks.current.delete(track.title);
         skip(1, true);
       }
     };
 
-    const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = Number(e.target.value);
+    const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) =>
+      seekTo(Number(e.target.value));
+
+    // Jump to a whole-track time (used by the seek bar and the OS controls).
+    const seekTo = (value: number) => {
       const audio = audioRef.current;
       const track = currentTrackRef.current;
       if (audio && track) {
@@ -406,10 +545,9 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
         const aborted = () => transitionId.current !== id;
 
         const swapIn = () => {
-          departedTracks.current.set(current.title, {
-            track: current,
-            time: partOffset(current, partIndexRef.current) + audio.currentTime,
-          });
+          const leftAt = partOffset(current, partIndexRef.current) + audio.currentTime;
+          departedTracks.current.set(current.title, { track: current, time: leftAt });
+          saveProgress(current.title, leftAt);
           currentTrackRef.current = target;
           setCurrentTrack(target);
           const index = tracks.findIndex((t) => t.title === target.title);
@@ -438,7 +576,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
         // Fade up to this track's own saved volume.
         await fadeVolume(audio, 0, () => volumeFor(target.title), fadeMs, aborted);
       },
-      [tracks],
+      // load/partOffset/volumeFor only read refs, so a stale copy is fine.
+      [tracks], // eslint-disable-line react-hooks/exhaustive-deps
     );
 
     const transitionTo = useCallback(
@@ -463,11 +602,130 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
       [fadeToTrack],
     );
 
+    const pause = useCallback(() => {
+      const audio = audioRef.current;
+      if (!audio || audio.paused) return false;
+      transitionId.current++; // stop any fade mid-way
+      audio.pause();
+      const track = currentTrackRef.current;
+      if (track) audio.volume = volumeFor(track.title);
+      return true;
+      // volumeFor only reads refs.
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const resume = useCallback(async (fadeMs = 0) => {
+      const audio = audioRef.current;
+      const track = currentTrackRef.current;
+      if (!audio || !track) return;
+      const id = ++transitionId.current;
+      audio.volume = fadeMs > 0 ? 0 : volumeFor(track.title);
+      await audio.play();
+      if (fadeMs > 0) {
+        await fadeVolume(
+          audio,
+          0,
+          () => volumeFor(track.title),
+          fadeMs,
+          () => transitionId.current !== id,
+        );
+      }
+      // volumeFor only reads refs.
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
     useImperativeHandle(
       ref,
-      () => ({ transitionTo, transitionBack, switchTo }),
-      [transitionTo, transitionBack, switchTo],
+      () => ({ transitionTo, transitionBack, switchTo, pause, resume }),
+      [transitionTo, transitionBack, switchTo, pause, resume],
     );
+
+    // Phone lock screen / notification and desktop media controls.
+    // Handlers go through a ref so they always see the latest state.
+    const mediaActions = useRef({
+      play: () => {},
+      pause: () => {},
+      previous: () => {},
+      next: () => {},
+      seek: (_t: number) => {},
+    });
+    useEffect(() => {
+      mediaActions.current = {
+        play: () => {
+          audioRef.current?.play();
+          if (consent !== true) onConsent(true);
+        },
+        pause: () => audioRef.current?.pause(),
+        previous: () => skip(-1, true),
+        next: () => skip(1, true),
+        seek: seekTo,
+      };
+    });
+
+    useEffect(() => {
+      if (!active || !("mediaSession" in navigator)) return;
+      const ms = navigator.mediaSession;
+      const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
+        ["play", () => mediaActions.current.play()],
+        ["pause", () => mediaActions.current.pause()],
+        ["previoustrack", () => mediaActions.current.previous()],
+        ["nexttrack", () => mediaActions.current.next()],
+        ["seekto", (d) => d.seekTime !== undefined && mediaActions.current.seek(d.seekTime)],
+      ];
+      for (const [action, handler] of actions) {
+        try {
+          ms.setActionHandler(action, handler);
+        } catch {
+          // action not supported by this browser
+        }
+      }
+      return () => {
+        for (const [action] of actions) {
+          try {
+            ms.setActionHandler(action, null);
+          } catch {
+            // ignore
+          }
+        }
+        ms.metadata = null;
+      };
+    }, [active]);
+
+    // Tab icon: the current track's numeral.
+    useEffect(() => {
+      if (active && currentTrack?.numeral) setFavicon(numeralIcon(currentTrack.numeral));
+    }, [active, currentTrack]);
+
+    // Title, artist and numeral artwork follow the track: on mode switch and
+    // track change (effect), at each load, and again whenever playback
+    // starts, since some OS widgets only refresh on a playback change.
+    useEffect(() => {
+      if (active && currentTrack) publishMetadata(currentTrack);
+      // publishMetadata only reads refs.
+    }, [active, currentTrack]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Warm the artwork for every track so switches can include it at once.
+    useEffect(() => {
+      tracks.forEach((t) => t.numeral && numeralArtwork(t.numeral));
+    }, [tracks]);
+
+    // Keep the OS progress bar and play/pause icon in step.
+    useEffect(() => {
+      if (!active || !("mediaSession" in navigator)) return;
+      const ms = navigator.mediaSession;
+      ms.playbackState = isPlaying ? "playing" : "paused";
+      if (totalDuration > 0 && "setPositionState" in ms) {
+        try {
+          ms.setPositionState({
+            duration: totalDuration,
+            position: Math.min(Math.max(currentTime, 0), totalDuration),
+            playbackRate: 1,
+          });
+        } catch {
+          // ignore bad values mid-load
+        }
+      }
+      // currentTime ticks constantly; the OS extrapolates while playing, so
+      // only resync on play/pause, track length, or a jump (rounded seconds).
+    }, [active, isPlaying, totalDuration, Math.round(currentTime / 5)]); // eslint-disable-line react-hooks/exhaustive-deps
 
     if (!currentTrack) return null;
 
@@ -500,7 +758,17 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
               onClick={togglePlay}
               aria-label={isPlaying ? "Pause" : "Play"}
             >
-              {isPlaying ? "⏸" : "▶"}
+              {/* Drawn icons: phones render ⏸ as a colour emoji. */}
+              <svg aria-hidden viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor">
+                {isPlaying ? (
+                  <>
+                    <rect x="6" y="4" width="4" height="16" rx="1" />
+                    <rect x="14" y="4" width="4" height="16" rx="1" />
+                  </>
+                ) : (
+                  <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" />
+                )}
+              </svg>
             </button>
 
             <ScrollingTitle text={currentTrack.title} />
@@ -548,6 +816,20 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
             ref={audioRef}
             onEnded={handleEnded}
             onPlay={() => setIsPlaying(true)}
+            onPlaying={() => {
+              // Playback (re)started, e.g. a new track after a fade, or
+              // coming back from light mode: refresh the OS widget.
+              const track = currentTrackRef.current;
+              if (track) publishMetadata(track);
+              if (activeRef.current && "mediaSession" in navigator) {
+                // Android only redraws its notification on a state change.
+                // Flick paused→playing now that audio really is playing, so
+                // the new title shows and the widget stays up.
+                const ms = navigator.mediaSession;
+                ms.playbackState = "paused";
+                ms.playbackState = "playing";
+              }
+            }}
             onPause={() => setIsPlaying(false)}
             onLoadedMetadata={(e) => {
               const track = currentTrackRef.current;
@@ -561,13 +843,15 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, { tracks: Track[] }>(
             onTimeUpdate={(e) => {
               const track = currentTrackRef.current;
               if (!track) return;
-              setCurrentTime(
-                Math.max(
-                  0,
-                  partOffset(track, partIndexRef.current) +
-                    e.currentTarget.currentTime,
-                ),
+              const time = Math.max(
+                0,
+                partOffset(track, partIndexRef.current) + e.currentTarget.currentTime,
               );
+              setCurrentTime(time);
+              // Remember the spot every few seconds of playback.
+              if (!e.currentTarget.paused && Math.abs(time - lastSavedRef.current) >= PROGRESS_SAVE_EVERY) {
+                saveProgress(track.title, time);
+              }
             }}
           />
         </div>

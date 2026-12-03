@@ -5,8 +5,33 @@
   --color-ink-2: #16140f;
   --color-parchment: #ece4d4;
   --color-gold: #c9a227;
+  --color-gold-bright: #e6c65a; /* link hover */
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Inter", system-ui, sans-serif;
+  --font-pixel: "Silkscreen", monospace;
+}
+
+html[data-mode="light"] body {
+  background: #faf1dc;
+  color: #2b3440;
+}
+
+/* Back from light mode: the dark site fades in. The animation restarts each
+   time the wrapper goes from hidden (display: none) to shown. */
+.mode-fade-in {
+  animation: mode-fade-in 700ms ease-out;
+}
+
+@keyframes mode-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-fade-in {
+    animation: none;
+  }
 }
 
 /* The page is a fixed deck of sheets (see useDeck.ts), not a scrolling
@@ -16,6 +41,40 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/* Intro page on phones (set by App): hand downward pulls back to the browser
+   so pull-to-refresh works. The page has no scroll extent (everything is
+   fixed), so letting the root scroll changes nothing else. */
+html.allow-pull-refresh,
+html.allow-pull-refresh body {
+  overflow: auto;
+  overscroll-behavior-y: auto;
+}
+
+html.allow-pull-refresh .deck {
+  touch-action: pan-y;
+}
+
+/* Scrollbar in the frame's colour (gold at 10%, like the page borders and
+   numerals): a thin gold rule as the track, a slim square thumb on it. */
+.frame-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(201 162 39 / 0.1) transparent;
+}
+
+.frame-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.frame-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  border-left: 1px solid rgb(201 162 39 / 0.1);
+}
+
+.frame-scroll::-webkit-scrollbar-thumb {
+  background: rgb(201 162 39 / 0.1);
+  border-radius: 0;
 }
 
 /* --fwd / --back (0→1) are live drag progress, set on .deck by useDeck.

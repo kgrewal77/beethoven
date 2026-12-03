@@ -1,22 +1,30 @@
+import GoldFrame from "./GoldFrame.tsx";
 import { symphonyTitle, type Symphony } from "./symphonies.ts";
 
 type Props = {
   symphony: Symphony;
   /** "sheet": full-screen mobile deck page. "card": desktop gallery card. */
   variant: "sheet" | "card";
+  /**
+   * Mobile sheets: the scrolling body (under the fixed title), so the deck
+   * lets it scroll before flipping pages.
+   */
+  scrollRef?: (el: HTMLDivElement | null) => void;
 };
 
 /** One page of the deck/gallery (positioned and animated by App + useDeck). */
-const SymphonySection = ({ symphony: s, variant }: Props) => {
+const SymphonySection = ({ symphony: s, variant, scrollRef }: Props) => {
   const flip = s.number % 2 === 0;
+  const sheet = variant === "sheet";
+  // Phones / tablets get a side margin; desktop cards already sit apart.
   const shape =
     variant === "card"
       ? "rounded-[2rem] border border-parchment/10 shadow-[0_30px_80px_rgba(0,0,0,0.6)]"
-      : "rounded-b-[2rem] shadow-[0_24px_60px_rgba(0,0,0,0.6)]";
+      : "mx-4 rounded-b-[2rem] shadow-[0_24px_60px_rgba(0,0,0,0.6)]";
   return (
     <section
       aria-label={symphonyTitle(s)}
-      className={`relative flex h-full items-center overflow-hidden px-6 md:px-16 ${shape} ${
+      className={`relative flex h-full items-center overflow-hidden px-10 md:px-24 ${shape} ${
         flip ? "bg-ink-2" : "bg-ink"
       }`}
     >
@@ -28,20 +36,34 @@ const SymphonySection = ({ symphony: s, variant }: Props) => {
         {s.numeral}
       </span>
 
+      {/* Mobile sheets: everything sits below the fixed header buttons and
+          above the page nav + player. The title stays put; the rest scrolls
+          if it doesn't fit. Centred when it does fit. */}
       <div
         className={`relative mx-auto w-full max-w-5xl ${
-          variant === "card" ? "py-10" : "pt-16 pb-40 md:pb-28"
-        } ${
-          flip ? "md:text-right" : ""
-        }`}
+          sheet
+            ? "flex h-full flex-col justify-center pt-20 pb-40 md:pt-24 md:pb-28"
+            : "pt-14 pb-10"
+        } ${flip ? "md:text-right" : ""}`}
       >
-        <div className={`max-w-2xl ${flip ? "md:ml-auto" : ""}`}>
-          <p className="font-sans text-xs uppercase tracking-[0.35em] text-gold">
-            {s.key} · {s.opus}
-          </p>
-          <h2 className="mt-3 font-serif text-4xl leading-tight text-parchment md:mt-4 md:text-7xl">
-            {symphonyTitle(s)}
-          </h2>
+        <div
+          className={`max-w-2xl ${sheet ? "flex min-h-0 flex-col" : ""} ${
+            flip ? "md:ml-auto md:w-full" : ""
+          }`}
+        >
+          <div className="shrink-0">
+            <p className="font-sans text-xs uppercase tracking-[0.35em] text-gold">
+              {s.key} · {s.opus}
+            </p>
+            <h2 className="mt-3 font-serif text-4xl leading-tight text-parchment md:mt-4 md:text-7xl">
+              {symphonyTitle(s)}
+            </h2>
+          </div>
+          <div
+            ref={sheet ? scrollRef : undefined}
+            className={sheet ? "frame-scroll min-h-0 overflow-y-auto overscroll-contain pb-2" : ""}
+            style={sheet ? { touchAction: "pan-y" } : undefined}
+          >
           <p className="mt-4 text-base leading-relaxed text-parchment/75 md:mt-6 md:text-xl">
             {s.blurb}
           </p>
@@ -81,15 +103,17 @@ const SymphonySection = ({ symphony: s, variant }: Props) => {
                 href={s.recording.source}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-block text-gold/80 hover:text-gold"
+                className="mt-2 inline-block text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright"
               >
                 Source: Internet Archive ↗
               </a>
             </figure>
           )}
+          </div>
         </div>
       </div>
 
+      <GoldFrame variant={variant} />
       {/* Dims this sheet while it waits underneath / is being covered */}
       <div aria-hidden className="page-shade pointer-events-none absolute inset-0 bg-black" />
     </section>

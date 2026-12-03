@@ -235,6 +235,12 @@ export const symphonies: Symphony[] = [
   },
 ];
 
+/** Media-controls artist line: "Beethoven · conductor, orchestra". */
+const recordingArtist = (s: Symphony) =>
+  s.recording
+    ? `Beethoven · ${s.recording.conductor}, ${s.recording.orchestra}`
+    : "Ludwig van Beethoven";
+
 export const symphonyTitle = (s: Symphony) =>
   `Symphony No. ${s.number}${s.nickname ? ` “${s.nickname}”` : ""}`;
 
@@ -245,6 +251,8 @@ export const odeToJoyTrack: Track = {
   src: archive(B9, "Beethoven, L. van • Symphony no. 9 in D minor op. 125.mp3"),
   title: "Symphony No. 9 Movement 4 “Ode to Joy”",
   clipStart: 46 * 60, // file 46:00 plays as 0:00; length runs from here to the end
+  numeral: "IX",
+  artist: recordingArtist(symphonies[8]), // same recording as Symphony IX
 };
 
 /**
@@ -255,6 +263,8 @@ export const odeToJoyTrack: Track = {
 export const tracks: Track[] = [
   odeToJoyTrack,
   ...symphonies.flatMap((s) =>
-    s.audio ? [{ src: s.audio, title: symphonyTitle(s) }] : [],
+    s.audio
+      ? [{ src: s.audio, title: symphonyTitle(s), numeral: s.numeral, artist: recordingArtist(s) }]
+      : [],
   ),
 ];

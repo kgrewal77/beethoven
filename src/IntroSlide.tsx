@@ -49,7 +49,7 @@ const IntroSlide = ({ variant }: Props) => {
         href={SOURCE}
         target="_blank"
         rel="noreferrer"
-        className={`absolute right-6 font-sans text-[11px] text-white/50 hover:text-white/80 ${
+        className={`absolute right-6 font-sans text-[11px] text-white/80 underline decoration-white/30 underline-offset-2 hover:text-white hover:decoration-white ${
           variant === "card" ? "bottom-5" : "bottom-40 md:bottom-28"
         }`}
       >
