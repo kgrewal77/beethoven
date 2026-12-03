@@ -5,7 +5,8 @@ import styles from "./LightStream.module.css";
 
 type Line = { id: number; user: ChatUser; text: string };
 
-const MAX_LINES = 80;
+// Oldest lines drop off past this (plenty for even very tall screens).
+const MAX_LINES = 1000;
 const PREFILL = 12;
 const YOU: ChatUser = { name: "you", color: "#e2504c" };
 // Chat reacts when the visitor wrote over half of the latest lines (~one screen).

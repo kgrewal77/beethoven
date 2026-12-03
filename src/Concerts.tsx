@@ -43,7 +43,9 @@ const Concerts = () => {
     () => localStorage.getItem(LAST_CITY_KEY) ?? "",
   );
   const [results, setResults] = useState<ConcertResults>();
-  const [status, setStatus] = useState<"idle" | "locating" | "searching">("idle");
+  const [status, setStatus] = useState<"idle" | "locating" | "searching">(
+    "idle",
+  );
   const [error, setError] = useState<string>();
   const [filter, setFilter] = useState<Filter>("all");
   // Set when the search service is down: offer searches on other sites.
@@ -90,7 +92,11 @@ const Concerts = () => {
   const shown =
     results?.concerts
       .filter((c) =>
-        filter === "free" ? c.free : filter === "community" ? c.community : true,
+        filter === "free"
+          ? c.free
+          : filter === "community"
+            ? c.community
+            : true,
       )
       .sort((a, b) => a.date.localeCompare(b.date)) ?? [];
 
@@ -106,14 +112,18 @@ const Concerts = () => {
           Live
         </p>
         <h2 className="mt-3 font-serif text-5xl text-parchment md:text-6xl">
-          Concerts near you
+          Encore?
         </h2>
         <p className="mt-4 max-w-xl text-lg text-parchment/70">
-          Upcoming performances of Beethoven, from major orchestras to free
-          school, church and charity concerts.
+          Discover local performances of Beethoven, support the artists in your
+          community who bring this music to life. With your help, the show can
+          go on.
         </p>
 
-        <form onSubmit={onSubmit} className="mt-8 flex flex-wrap gap-3 font-sans">
+        <form
+          onSubmit={onSubmit}
+          className="mt-8 flex flex-wrap gap-3 font-sans"
+        >
           <input
             value={cityInput}
             onChange={(e) => setCityInput(e.target.value)}
@@ -125,9 +135,27 @@ const Concerts = () => {
           <button
             type="submit"
             disabled={busy || !cityInput.trim()}
-            className="rounded-full bg-gold px-5 py-2 text-sm text-ink transition hover:opacity-85 disabled:opacity-40"
+            className={`relative rounded-full bg-gold px-5 py-2 text-sm text-ink transition hover:opacity-85 ${
+              // Searching: stay solid so the spinner reads; otherwise dim when disabled.
+              status === "searching" ? "cursor-wait" : "disabled:opacity-40"
+            }`}
           >
-            Search
+            {/* The label keeps the button's width; a spinner replaces it while searching. */}
+            <span className={status === "searching" ? "invisible" : undefined}>Search</span>
+            {status === "searching" && (
+              <span className="absolute inset-0 flex items-center justify-center">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                  fill="none"
+                >
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+                  <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                </svg>
+                <span className="sr-only">Searching</span>
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -174,8 +202,8 @@ const Concerts = () => {
             <div className="rounded-2xl border border-parchment/10 p-6">
               <p className="text-parchment/80">
                 Sorry, Smart Concert Search appears to be down at the moment.
-                You can still search for concerts in {unavailable.city} on
-                these sites:
+                You can still search for concerts in {unavailable.city} on these
+                sites:
               </p>
               <ul className="mt-4 flex flex-col gap-3 md:flex-row md:flex-wrap">
                 {fallbackLinks(unavailable).map((l) => (
@@ -235,7 +263,9 @@ const Concerts = () => {
                       </span>
                     )}
                   </h3>
-                  <p className="mt-1 text-parchment/70">{c.program.join(" · ")}</p>
+                  <p className="mt-1 text-parchment/70">
+                    {c.program.join(" · ")}
+                  </p>
                   <p className="mt-1 font-sans text-sm text-parchment/50">
                     {c.performers} — {c.venue}, {c.city}
                     {!c.free && c.price && ` · ${c.price}`}
@@ -276,9 +306,9 @@ const Concerts = () => {
               to remove it.
             </li>
             <li>
-              Concert search: the city you search for is sent to our server
-              and to Anthropic's Claude API, which searches the web for
-              events. Results are cached for a day.
+              Concert search: the city you search for is sent to our server and
+              to Anthropic's Claude API, which searches the web for events.
+              Results are cached for a day.
             </li>
             <li>
               “Use my location”: Your coordinates go to{" "}
