@@ -1,6 +1,16 @@
 {
   "siteTitle": "Beethoven",
+  "routes": {
+    "symphony": "sinfonie",
+    "concerts": "konzerte",
+    "bio": "vita"
+  },
   "meta": {
+    "pageTitle": "{page} · {site}",
+    "concertsTitle": "Beethoven-Konzerte in deiner Nähe",
+    "concertsDescription": "Finde kommende Live-Aufführungen von Beethovens Musik in deiner Nähe, von Profiorchestern bis zu kostenlosen Schul-, Gemeinde- und Kirchenkonzerten.",
+    "bioTitle": "Kabir Grewal, Senior Software Engineer",
+    "bioDescription": "Kabir Grewal ist Senior Software Engineer und Teamleiter in Denver, Colorado: React, TypeScript, Node.js, AWS, Barrierefreiheit und Mentoring. Sein Werdegang als Konzertprogramm.",
     "description": "Beethovens neun Sinfonien, jede auf einer eigenen Seite: Werkeinführungen, historische Karajan-Aufnahmen zum Anhören und eine Suche nach Beethoven-Konzerten in deiner Nähe.",
     "imageAlt": "Joseph Karl Stielers Beethoven-Porträt neben dem Titel der Seite und den Ziffern I bis IX"
   },

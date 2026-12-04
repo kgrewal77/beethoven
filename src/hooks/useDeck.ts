@@ -21,6 +21,8 @@ type Options = {
   getScroller?: (index: number) => HTMLElement | null;
   /** Listen for input only when true (desktop uses useGallery instead). */
   enabled?: boolean;
+  /** The page to start on (e.g. from the address), shown without a flip. */
+  initial?: number;
 };
 
 /**
@@ -28,10 +30,10 @@ type Options = {
  * progress is written to CSS vars on the deck element (--fwd, --back, both
  * 0→1) so dragging never re-renders React; only a committed flip does.
  */
-export const useDeck = ({ count, getScroller, enabled = true }: Options) => {
+export const useDeck = ({ count, getScroller, enabled = true, initial = 0 }: Options) => {
   const deckRef = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useState(0);
-  const currentRef = useRef(0);
+  const [current, setCurrent] = useState(initial);
+  const currentRef = useRef(initial);
   const drag = useRef(0); // +forward / -back, -1..1
   const lockUntil = useRef(0);
   // Latest getScroller without re-binding the listeners every render.

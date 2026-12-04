@@ -1,42 +1,90 @@
 import { describe, expect, it } from "vitest";
 import common from "../../content/en/common.json";
+import deCommon from "../../content/de/common.json";
 import programme from "../../content/en/programme.json";
 import symphonies from "../../content/en/symphonies.json";
-import { pageUrl, seoHead, sitemap, structuredData } from "../seo.ts";
+import {
+  allPages,
+  pageMeta,
+  pageUrl,
+  seoHead,
+  sitemap,
+  structuredData,
+  summarize,
+  type SlugsByLanguage,
+} from "../seo.ts";
 import { SITE_URL } from "../site.ts";
 
 const copy = { common, programme, symphonies };
 const languages = ["en", "de"];
-const head = seoHead("en", languages, copy);
+const slugs: SlugsByLanguage = { en: common.routes, de: deCommon.routes };
+const head = (page = 0, lang = "en") => seoHead({ lang, page, languages, slugs, copy });
 
 describe("pageUrl", () => {
-  it("puts English at the root and other languages under their code", () => {
-    expect(pageUrl("en")).toBe(`${SITE_URL}/`);
-    expect(pageUrl("de")).toBe(`${SITE_URL}/de`);
+  it("gives each page an address in each language", () => {
+    expect(pageUrl(0, "en", slugs)).toBe(`${SITE_URL}/`);
+    expect(pageUrl(0, "de", slugs)).toBe(`${SITE_URL}/de`);
+    expect(pageUrl(5, "en", slugs)).toBe(`${SITE_URL}/symphony/5`);
+    expect(pageUrl(5, "de", slugs)).toBe(`${SITE_URL}/de/sinfonie/5`);
+    expect(pageUrl(10, "de", slugs)).toBe(`${SITE_URL}/de/konzerte`);
+    expect(pageUrl(11, "de", slugs)).toBe(`${SITE_URL}/de/vita`);
+  });
+});
+
+describe("summarize", () => {
+  it("keeps short text whole", () => {
+    expect(summarize("Short.")).toBe("Short.");
+  });
+
+  it("keeps whole sentences that fit", () => {
+    const text = `${"a".repeat(80)}. ${"b".repeat(60)}. ${"c".repeat(60)}.`;
+    expect(summarize(text)).toBe(`${"a".repeat(80)}. ${"b".repeat(60)}.`);
+  });
+
+  it("cuts a long first sentence at a word, with an ellipsis", () => {
+    const out = summarize(`${"word ".repeat(60)}end.`);
+    expect(out.length).toBeLessThanOrEqual(160);
+    expect(out).toMatch(/word…$/);
+  });
+});
+
+describe("pageMeta", () => {
+  it("titles and describes each kind of page", () => {
+    expect(pageMeta(0, copy)).toEqual({
+      title: common.documentTitle.dark,
+      description: common.meta.description,
+    });
+    expect(pageMeta(3, copy).title).toBe("Symphony No. 3 “Eroica” · Beethoven's Symphonies");
+    expect(pageMeta(3, copy).description.length).toBeLessThanOrEqual(160);
+    expect(symphonies.items["3"].blurb).toContain(pageMeta(3, copy).description.replace(/…$/, ""));
+    expect(pageMeta(10, copy).title).toContain(common.meta.concertsTitle);
+    expect(pageMeta(11, copy).description).toBe(common.meta.bioDescription);
   });
 });
 
 describe("seoHead", () => {
   it("describes the page from its copy", () => {
-    expect(head).toContain(`<meta name="description" content="${common.meta.description}" />`);
-    expect(head).toContain(`<meta property="og:title" content="${common.documentTitle.dark}" />`);
+    const meta = pageMeta(5, copy);
+    expect(head(5)).toContain(`<meta name="description" content="${meta.description}" />`);
+    expect(head(5)).toContain(`<meta property="og:title" content="${meta.title}" />`);
   });
 
-  it("points to itself as canonical and lists every language", () => {
-    expect(head).toContain(`<link rel="canonical" href="${SITE_URL}/" />`);
-    expect(seoHead("de", languages, copy)).toContain(`<link rel="canonical" href="${SITE_URL}/de" />`);
-    for (const lang of [...languages, "x-default"]) expect(head).toContain(`hreflang="${lang}"`);
+  it("points to itself as canonical and links the same page in every language", () => {
+    const de = head(5, "de");
+    expect(de).toContain(`<link rel="canonical" href="${SITE_URL}/de/sinfonie/5" />`);
+    expect(de).toContain(`hreflang="en" href="${SITE_URL}/symphony/5"`);
+    expect(de).toContain(`hreflang="x-default" href="${SITE_URL}/symphony/5"`);
+    expect(de).toContain(`<meta property="og:url" content="${SITE_URL}/de/sinfonie/5" />`);
   });
 
   it("names the page's locale and the others as alternates", () => {
-    const de = seoHead("de", languages, copy);
-    expect(de).toContain('<meta property="og:locale" content="de_DE" />');
-    expect(de).toContain('<meta property="og:locale:alternate" content="en_US" />');
+    expect(head(0, "de")).toContain('<meta property="og:locale" content="de_DE" />');
+    expect(head(0, "de")).toContain('<meta property="og:locale:alternate" content="en_US" />');
   });
 
   it("uses an absolute, full-size share image", () => {
-    expect(head).toContain(`<meta property="og:image" content="${SITE_URL}/og-image.jpg" />`);
-    expect(head).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(head()).toContain(`<meta property="og:image" content="${SITE_URL}/og-image.jpg" />`);
+    expect(head()).toContain('<meta name="twitter:card" content="summary_large_image" />');
   });
 
   it("escapes copy in attributes and the JSON-LD script", () => {
@@ -44,14 +92,14 @@ describe("seoHead", () => {
       ...copy,
       common: { ...common, meta: { ...common.meta, description: '"><script>x</script>' } },
     };
-    const out = seoHead("en", languages, tricky);
+    const out = seoHead({ lang: "en", page: 0, languages, slugs, copy: tricky });
     expect(out).not.toContain("<script>x");
     expect(out).toContain("&quot;&gt;&lt;script&gt;");
-    expect(out).toContain(String.raw`\u003cscript>x`);
+    expect(out).toContain("\\u003cscript>x"); // "<" escaped in the JSON
   });
 
   it("embeds valid structured data", () => {
-    const json = head.match(/<script type="application\/ld\+json">(.*)<\/script>/)![1];
+    const json = head().match(/<script type="application\/ld\+json">(.*)<\/script>/)![1];
     expect(JSON.parse(json)).toEqual(structuredData("en", copy));
   });
 });
@@ -76,10 +124,13 @@ describe("structuredData", () => {
 });
 
 describe("sitemap", () => {
-  it("lists every language's page with links to the others", () => {
-    const xml = sitemap(languages);
-    expect(xml.match(/<loc>/g)).toHaveLength(2);
-    expect(xml).toContain(`<loc>${SITE_URL}/de</loc>`);
-    expect(xml.match(/hreflang="de"/g)).toHaveLength(2);
+  it("lists every page in every language, each with its translations", () => {
+    const xml = sitemap(languages, slugs);
+    expect(allPages(languages)).toHaveLength(24);
+    expect(xml.match(/<loc>/g)).toHaveLength(24);
+    expect(xml).toContain(`<loc>${SITE_URL}/de/sinfonie/9</loc>`);
+    expect(xml).toContain(`<loc>${SITE_URL}/bio</loc>`);
+    // Each page lists both languages' versions of itself.
+    expect(xml.match(/hreflang="de"/g)).toHaveLength(24);
   });
 });

@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { content } from "../helpers/content.ts";
 
 export type Mode = "dark" | "light";
 
 const MODE_KEY = "mode";
-const TITLES: Record<Mode, string> = content.common.documentTitle;
 
 // index.html sets data-mode before React loads (no flash), so read it back.
 const initialMode = (): Mode =>
@@ -16,7 +14,6 @@ export const useMode = () => {
 
   useEffect(() => {
     document.documentElement.dataset.mode = mode;
-    document.title = TITLES[mode];
     // Stops phone browsers' auto dark mode from darkening the light page.
     document
       .querySelector('meta[name="color-scheme"]')

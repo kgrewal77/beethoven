@@ -4,6 +4,7 @@
 import type common from "../content/en/common.json";
 import type symphonies from "../content/en/symphonies.json";
 import { media, notesUrl } from "./media.ts";
+import { symphonyName } from "./seo.ts";
 
 type Copy = { common: typeof common; symphonies: typeof symphonies };
 
@@ -35,10 +36,7 @@ export const noscriptBody = ({ common, symphonies: copy }: Copy) => {
   const items = media.map((m, i) => {
     const number = i + 1;
     const item = copy.items[String(number) as keyof typeof copy.items];
-    const nickname = "nickname" in item ? item.nickname : undefined;
-    const title = nickname
-      ? fill(copy.titleWithNickname, { number, nickname })
-      : fill(copy.title, { number });
+    const title = symphonyName(copy, number);
     const parts = Array.isArray(m.audio) ? m.audio : [m.audio];
     const players =
       parts.length === 1

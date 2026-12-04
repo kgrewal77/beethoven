@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import AudioPlayer, { type AudioPlayerHandle } from "./dark/AudioPlayer.tsx";
@@ -19,10 +20,14 @@ import {
   CONCERTS_PAGE,
   INTRO_PAGE,
   PAGE_COUNT,
+  pageForPath,
+  pathForPage,
   PLAYBILL_PAGE,
   symphonyPage,
   trackIdForPage,
 } from "../helpers/pages.ts";
+import { pageMeta } from "../helpers/seo.ts";
+import { SITE_URL } from "../helpers/site.ts";
 import { symphonies, symphonyTitle, tracks } from "../helpers/symphonies.ts";
 import { pageStyle, useDeck } from "../hooks/useDeck.ts";
 import { useGallery } from "../hooks/useGallery.ts";
@@ -46,7 +51,13 @@ const useIsDesktop = () =>
     () => window.matchMedia(DESKTOP_QUERY).matches,
   );
 
+/** Sets a <meta>/<link> attribute in <head>, if the tag is there. */
+const setHead = (selector: string, attribute: string, value: string) =>
+  document.head.querySelector(selector)?.setAttribute(attribute, value);
+
 const App = () => {
+  // Open on the page the address names (/symphony/5, /de/konzerte …).
+  const [initialPage] = useState(() => pageForPath(location.pathname));
   const audioPlayerRef = useRef<AudioPlayerHandle>(null);
   const concertsScrollRef = useRef<HTMLDivElement>(null);
   const playbillScrollRef = useRef<HTMLDivElement>(null);
@@ -95,8 +106,18 @@ const App = () => {
 
   // Mobile/tablet: all-or-nothing flips. Desktop: free smooth scrolling.
   // Neither listens for input while light mode is showing.
-  const deck = useDeck({ count: PAGE_COUNT, getScroller, enabled: !desktop && !light });
-  const gallery = useGallery({ count: PAGE_COUNT, getScroller, enabled: desktop && !light });
+  const deck = useDeck({
+    count: PAGE_COUNT,
+    getScroller,
+    enabled: !desktop && !light,
+    initial: initialPage,
+  });
+  const gallery = useGallery({
+    count: PAGE_COUNT,
+    getScroller,
+    enabled: desktop && !light,
+    initial: initialPage,
+  });
   const { current, goTo } = desktop ? gallery : deck;
   const { trackRef: galleryTrackRef } = gallery;
   const { deckRef } = deck;
@@ -104,7 +125,7 @@ const App = () => {
   // Keep the same page when the layout switches (e.g. window resized).
   // lastPage holds the previous layout's page: the switch effect reads it
   // before the effect below updates it to the new layout's page.
-  const lastPage = useRef(0);
+  const lastPage = useRef(initialPage);
   useEffect(() => {
     if (desktop) gallery.jumpTo(lastPage.current);
     else deck.goTo(lastPage.current);
@@ -113,6 +134,38 @@ const App = () => {
   useEffect(() => {
     lastPage.current = current;
   }, [current]);
+
+  // The address, tab title and search tags follow the page, so any page can
+  // be bookmarked or shared. Replaced, not pushed: flipping through the deck
+  // shouldn't fill the Back button's history.
+  useEffect(() => {
+    if (light) {
+      document.title = content.common.documentTitle.light;
+      return;
+    }
+    const { title, description } = pageMeta(current, content);
+    const path = pathForPage(current);
+    document.title = title;
+    if (location.pathname !== path) {
+      history.replaceState(history.state, "", `${path}${location.search}${location.hash}`);
+    }
+    setHead('meta[name="description"]', "content", description);
+    setHead('link[rel="canonical"]', "href", `${SITE_URL}${path}`);
+    setHead('meta[property="og:url"]', "content", `${SITE_URL}${path}`);
+    setHead('meta[property="og:title"]', "content", title);
+    setHead('meta[property="og:description"]', "content", description);
+  }, [current, light]);
+
+  // Nav links are real links (crawlable, open in a new tab with Ctrl/Cmd);
+  // a plain click flips the deck instead of reloading the page.
+  const linkTo = (page: number) => ({
+    href: pathForPage(page),
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      goTo(page);
+    },
+  });
 
   // Phones/tablets: on the intro (nothing above it), let the browser's own
   // pull-to-refresh work. Everywhere else the deck owns vertical swipes.
@@ -191,12 +244,12 @@ const App = () => {
       {/* Site title is the page's h1: always on screen, unlike the intro. */}
       <header className="fixed top-0 left-0 z-50 px-6 py-5 md:px-16">
         <h1>
-          <button
-            onClick={() => goTo(INTRO_PAGE)}
+          <a
+            {...linkTo(INTRO_PAGE)}
             className="font-serif text-xl tracking-wide text-parchment"
           >
             {content.common.siteTitle}
-          </button>
+          </a>
         </h1>
       </header>
 
@@ -206,8 +259,8 @@ const App = () => {
         aria-label={content.common.nav.label}
         className="fixed inset-x-0 bottom-[4.9rem] z-50 mx-auto flex w-fit max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center rounded-2xl bg-black/50 px-2 backdrop-blur-sm md:max-w-none md:flex-nowrap md:inset-x-auto md:top-1/2 md:right-4 md:bottom-auto md:-translate-y-1/2 md:flex-col md:items-end md:gap-3 md:rounded-none md:bg-transparent md:px-0 md:backdrop-blur-none"
       >
-        <button
-          onClick={() => goTo(INTRO_PAGE)}
+        <a
+          {...linkTo(INTRO_PAGE)}
           aria-current={current === INTRO_PAGE ? "page" : undefined}
           className={`mr-1 border-r border-parchment/15 py-2 pr-3 pl-2 font-sans text-[10px] uppercase tracking-widest transition-colors md:mr-0 md:mb-2 md:border-r-0 md:p-0 ${
             current === INTRO_PAGE
@@ -216,13 +269,13 @@ const App = () => {
           }`}
         >
           {content.common.nav.home}
-        </button>
+        </a>
         {symphonies.map((s, i) => {
           const page = symphonyPage(i);
           return (
-            <button
+            <a
               key={s.number}
-              onClick={() => goTo(page)}
+              {...linkTo(page)}
               aria-label={format(content.common.nav.symphonyLabel, {
                 numeral: s.numeral,
                 title: symphonyTitle(s),
@@ -236,11 +289,11 @@ const App = () => {
               }`}
             >
               {s.numeral}
-            </button>
+            </a>
           );
         })}
-        <button
-          onClick={() => goTo(CONCERTS_PAGE)}
+        <a
+          {...linkTo(CONCERTS_PAGE)}
           aria-current={current === CONCERTS_PAGE ? "page" : undefined}
           className={`ml-1 border-l border-parchment/15 py-2 pl-3 pr-2 font-sans text-[10px] uppercase tracking-widest transition-colors md:mt-2 md:ml-0 md:border-l-0 md:p-0 ${
             current === CONCERTS_PAGE
@@ -249,9 +302,9 @@ const App = () => {
           }`}
         >
           {content.common.nav.live}
-        </button>
-        <button
-          onClick={() => goTo(PLAYBILL_PAGE)}
+        </a>
+        <a
+          {...linkTo(PLAYBILL_PAGE)}
           aria-current={current === PLAYBILL_PAGE ? "page" : undefined}
           aria-label={content.common.nav.bioLabel}
           className={`py-2 pl-1 pr-2 font-sans text-[10px] uppercase tracking-widest transition-colors md:p-0 ${
@@ -261,7 +314,7 @@ const App = () => {
           }`}
         >
           {content.common.nav.bio}
-        </button>
+        </a>
       </nav>
 
       {desktop ? (

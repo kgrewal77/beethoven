@@ -9,6 +9,8 @@ type Options = {
   enabled: boolean;
   /** A card's own vertical scroller (concerts); wheel inside it scrolls natively. */
   getScroller?: (index: number) => HTMLElement | null;
+  /** The card to start on (e.g. from the address), shown without gliding. */
+  initial?: number;
 };
 
 /**
@@ -19,11 +21,11 @@ type Options = {
  *   each card: --card-scale, --shade (by distance from centre)
  * `current` (nearest card) only updates when it changes.
  */
-export const useGallery = ({ count, enabled, getScroller }: Options) => {
+export const useGallery = ({ count, enabled, getScroller, initial = 0 }: Options) => {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useState(0);
-  const pos = useRef(0);
-  const target = useRef(0);
+  const [current, setCurrent] = useState(initial);
+  const pos = useRef(initial);
+  const target = useRef(initial);
   const frame = useRef(0);
   const getScrollerRef = useRef(getScroller);
   useEffect(() => {

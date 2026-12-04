@@ -1,3 +1,5 @@
+import { content, language } from "./content.ts";
+import { pageFor, pathFor } from "./routes.ts";
 import { odeToJoyTrack, symphonies, symphonyTrackId } from "./symphonies.ts";
 
 // Pages: intro, Symphonies I–IX, concerts, then the programme (profile).
@@ -17,3 +19,11 @@ export const trackIdForPage = (page: number) => {
   const symphony = symphonies[page - 1];
   return symphony && symphonyTrackId(symphony);
 };
+
+/** The address of a page in the visitor's language: /symphony/5, /de/sinfonie/5 … */
+export const pathForPage = (page: number) =>
+  pathFor(page, language, content.common.routes);
+
+/** The page an address points to (the intro if it isn't one). */
+export const pageForPath = (pathname: string) =>
+  pageFor(pathname, language, content.common.routes) ?? INTRO_PAGE;

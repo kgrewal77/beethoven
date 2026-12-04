@@ -8,7 +8,16 @@ import { concertsApi } from './server/concertsApi.ts'
 import { placesApi } from './server/placesApi.ts'
 import { mergeContent } from './src/helpers/merge.ts'
 import { noscriptBody, noscriptStyles } from './src/helpers/noscript.ts'
-import { DEFAULT_LANGUAGE, seoHead, sitemap, type SeoCopy } from './src/helpers/seo.ts'
+import { pathFor, type RouteSlugs } from './src/helpers/routes.ts'
+import {
+  allPages,
+  DEFAULT_LANGUAGE,
+  pageMeta,
+  seoHead,
+  sitemap,
+  type SeoCopy,
+  type SlugsByLanguage,
+} from './src/helpers/seo.ts'
 
 // Serves /api/concerts, /api/places and /api/log from the dev and preview servers.
 // Credentials stay server-side and are never exposed to the browser.
@@ -26,10 +35,11 @@ const apiPlugin = (): Plugin => ({
   },
 })
 
-// One page per language, all from index.html: English at /, the others at
-// /<lang>/ (dist/<lang>/index.html, which the server serves for /<lang>).
-// Each gets its own lang, title, search and link-preview tags, and the
-// no-JavaScript fallback (the nine symphonies with plain audio players).
+// One HTML file per page per language, all from index.html: /, /symphony/5,
+// /de/sinfonie/5 … (dist/<path>/index.html, which the server serves for
+// <path>). Each gets its own lang, title, description, canonical and
+// language links, and the no-JavaScript fallback (the nine symphonies with
+// plain audio players). The app keeps the address in step as you browse.
 const CONTENT = resolve(import.meta.dirname, 'src/content')
 const LANGUAGES = readdirSync(CONTENT).sort((a, b) =>
   a === DEFAULT_LANGUAGE ? -1 : b === DEFAULT_LANGUAGE ? 1 : a.localeCompare(b),
@@ -55,17 +65,25 @@ const copyFor = (lang: string): SeoCopy => {
   }
 }
 
-/** index.html for one language. `html` is the English template. */
-const localize = (html: string, lang: string, preloads: string) => {
+const SLUGS: SlugsByLanguage = Object.fromEntries(
+  LANGUAGES.map((lang) => [lang, copyFor(lang).common.routes as RouteSlugs]),
+)
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+
+/** The HTML for one page in one language. `html` is the English template. */
+const localize = (html: string, lang: string, page: number, preloads: string) => {
   const copy = copyFor(lang)
-  const { dark, light } = copy.common.documentTitle
+  const { light } = copy.common.documentTitle
+  const { title } = pageMeta(page, copy)
   return html
     .replace('<html lang="en">', `<html lang="${lang}">`)
-    .replace(/<title>[^<]*<\/title>/, `<title>${dark}</title>`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
     .replace(`document.title = "Beethoven's Beats"`, `document.title = ${JSON.stringify(light)}`)
     .replace(
       '</head>',
-      `${preloads}${seoHead(lang, LANGUAGES, copy)}
+      `${preloads}${seoHead({ lang, page, languages: LANGUAGES, slugs: SLUGS, copy })}
     <noscript>${noscriptStyles}</noscript>
   </head>`,
     )
@@ -94,6 +112,7 @@ const preloadTags = (files: string[]) => {
 }
 
 const pagesPlugin = (): Plugin => {
+  // Output path (e.g. "de/sinfonie/5/index.html") → HTML.
   const pages = new Map<string, string>()
   let outDir = 'dist'
   return {
@@ -107,18 +126,23 @@ const pagesPlugin = (): Plugin => {
       order: 'post',
       handler: (html, ctx) => {
         const preloads = ctx.bundle ? preloadTags(Object.keys(ctx.bundle)) : ''
-        for (const lang of LANGUAGES) pages.set(lang, localize(html, lang, preloads))
-        return pages.get(DEFAULT_LANGUAGE)
+        pages.clear()
+        for (const [page, lang] of allPages(LANGUAGES)) {
+          const path = pathFor(page, lang, SLUGS[lang]).replace(/^\//, '')
+          pages.set(join(path, 'index.html'), localize(html, lang, page, preloads))
+        }
+        // index.html itself: the English home page (Vite writes this one).
+        return pages.get('index.html')
       },
     },
     closeBundle: () => {
       if (!pages.size || !existsSync(outDir)) return
-      for (const [lang, html] of pages) {
-        if (lang === DEFAULT_LANGUAGE) continue
-        mkdirSync(join(outDir, lang), { recursive: true })
-        writeFileSync(join(outDir, lang, 'index.html'), html)
+      for (const [file, html] of pages) {
+        if (file === 'index.html') continue
+        mkdirSync(join(outDir, file, '..'), { recursive: true })
+        writeFileSync(join(outDir, file), html)
       }
-      writeFileSync(join(outDir, 'sitemap.xml'), sitemap(LANGUAGES))
+      writeFileSync(join(outDir, 'sitemap.xml'), sitemap(LANGUAGES, SLUGS))
     },
   }
 }
