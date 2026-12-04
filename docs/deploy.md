@@ -30,6 +30,36 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
 gcloud artifacts repositories create site --repository-format=docker --location=$REGION
 ```
 
+Every deploy pushes a new image, so keep only the latest 10 (Cloud Run only
+needs the one it's running; the rest are for rolling back). Artifact Registry
+runs cleanup about once a day. Keep rules win over delete rules, so the
+newest 10 always survive.
+
+```bash
+cat > cleanup-policy.json <<'EOF'
+[
+  {
+    "name": "keep-latest-10",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 10 }
+  },
+  {
+    "name": "delete-the-rest",
+    "action": { "type": "Delete" },
+    "condition": { "tagState": "ANY", "olderThan": "1d" }
+  }
+]
+EOF
+
+# Preview first: --dry-run logs what would be deleted without deleting.
+gcloud artifacts repositories set-cleanup-policies site --location=$REGION \
+  --policy=cleanup-policy.json --dry-run
+# Then for real:
+gcloud artifacts repositories set-cleanup-policies site --location=$REGION \
+  --policy=cleanup-policy.json --no-dry-run
+rm cleanup-policy.json
+```
+
 ## 2. Service accounts
 
 Two accounts: one GitHub deploys as, one the site runs as.

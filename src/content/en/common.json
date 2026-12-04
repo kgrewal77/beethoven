@@ -11,7 +11,7 @@
     "concertsDescription": "Find upcoming live performances of Beethoven's music near you, from professional orchestras to free school, community and church concerts.",
     "bioTitle": "Kabir Grewal, Senior Software Engineer",
     "bioDescription": "Kabir Grewal is a senior software engineer and team lead in Denver, Colorado: React, TypeScript, Node.js, AWS, accessibility and mentoring. His career, set as a concert programme.",
-    "description": "Beethoven's nine symphonies, one page each: programme notes, historic Karajan recordings to play, and a finder for live Beethoven concerts near you.",
+    "description": "Beethoven's nine symphonies, with programme notes, historic Karajan recordings, and a finder for live Beethoven concerts near you.",
     "imageAlt": "Joseph Karl Stieler's portrait of Beethoven beside the site's title and the numerals I to IX"
   },
   "documentTitle": {
@@ -35,7 +35,7 @@
   "intro": {
     "label": "Introduction",
     "portraitAlt": "Portrait of Beethoven holding the manuscript of the Missa solemnis, by Joseph Karl Stieler, 1820",
-    "headline": "Chill Chords to Compose To",
+    "headline": "how did we get here?",
     "portraitCredit": "Joseph Karl Stieler, 1820 ↗"
   },
   "player": {

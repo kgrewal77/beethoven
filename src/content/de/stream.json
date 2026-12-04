@@ -1,7 +1,7 @@
 {
   "videoTitle": "Lofi-Beethoven-Stream",
   "live": "Live",
-  "title": "Lofi Beethoven",
+  "title": "Entspannte Akkorde zum Komponieren",
   "tag": "lernen",
   "credit": "Video von {channel} auf YouTube. Alle Rechte beim ursprünglichen Urheber.",
   "visitChannel": "Zum Kanal ↗",
@@ -36,6 +36,6 @@
     { "label": "Früherer Stream", "text": "Praxissemester @ Bank of America, CGI, Bonfire, Viryl · 2014 – 19" },
     { "label": "Herkunft", "text": "Informatik (Nebenfach Politikwissenschaft), Waterloo, 2019" }
   ],
-  "mediaTitle": "Lofi Beethoven",
+  "mediaTitle": "Entspannte Akkorde zum Komponieren",
   "mediaAlbum": "Stream im hellen Modus"
 }

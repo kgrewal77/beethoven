@@ -11,7 +11,7 @@
     "concertsDescription": "Finde kommende Live-Aufführungen von Beethovens Musik in deiner Nähe, von Profiorchestern bis zu kostenlosen Schul-, Gemeinde- und Kirchenkonzerten.",
     "bioTitle": "Kabir Grewal, Senior Software Engineer",
     "bioDescription": "Kabir Grewal ist Senior Software Engineer und Teamleiter in Denver, Colorado: React, TypeScript, Node.js, AWS, Barrierefreiheit und Mentoring. Sein Werdegang als Konzertprogramm.",
-    "description": "Beethovens neun Sinfonien, jede auf einer eigenen Seite: Werkeinführungen, historische Karajan-Aufnahmen zum Anhören und eine Suche nach Beethoven-Konzerten in deiner Nähe.",
+    "description": "Beethovens neun Sinfonien, mit Werkeinführungen, historischen Karajan-Aufnahmen und einer Suche nach Beethoven-Konzerten in deiner Nähe.",
     "imageAlt": "Joseph Karl Stielers Beethoven-Porträt neben dem Titel der Seite und den Ziffern I bis IX"
   },
   "documentTitle": {
@@ -35,7 +35,7 @@
   "intro": {
     "label": "Einführung",
     "portraitAlt": "Porträt Beethovens mit der Partitur der Missa solemnis, von Joseph Karl Stieler, 1820",
-    "headline": "Entspannte Akkorde zum Komponieren",
+    "headline": "wie sind wir hier gelandet?",
     "portraitCredit": "Joseph Karl Stieler, 1820 ↗"
   },
   "player": {
