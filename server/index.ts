@@ -26,6 +26,7 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
   ".json": "application/json",
   ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
 };
 
 const api = concertsApi();
@@ -62,8 +63,12 @@ const server = createServer((req, res) => {
     } catch {
       file = undefined; // malformed URL encoding
     }
-    // Single page app: unknown paths get the page itself.
-    file ??= join(DIST, "index.html");
+    // Unknown paths still get the app (so a mistyped link isn't a dead end),
+    // but with a 404 so search engines don't index them as copies of /.
+    if (!file) {
+      res.statusCode = 404;
+      file = join(DIST, "index.html");
+    }
 
     res.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
     // Vite fingerprints everything in assets/, so it can be cached forever.

@@ -8,6 +8,9 @@ import concerts from "../content/en/concerts.json";
 import programme from "../content/en/programme.json";
 import stream from "../content/en/stream.json";
 import symphonies from "../content/en/symphonies.json";
+import { mergeContent } from "./merge.ts";
+
+export { mergeContent };
 
 const english = { chat, common, concerts, programme, stream, symphonies };
 
@@ -55,26 +58,6 @@ export const resolveLanguage = (
     if (available.has(base)) return base;
   }
   return fallback;
-};
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
-/**
- * `override` laid over `base`, key by key. Missing keys, and values of the
- * wrong kind, fall back to `base`. Lists are replaced whole.
- */
-export const mergeContent = <T>(base: T, override: unknown): T => {
-  if (isObject(base)) {
-    if (!isObject(override)) return base;
-    const merged: Record<string, unknown> = { ...base };
-    for (const key of Object.keys(base)) {
-      if (key in override) merged[key] = mergeContent(base[key], override[key]);
-    }
-    return merged as T;
-  }
-  if (Array.isArray(base)) return (Array.isArray(override) ? override : base) as T;
-  return (typeof override === typeof base ? override : base) as T;
 };
 
 /** All content for a language, falling back to English where it's missing. */

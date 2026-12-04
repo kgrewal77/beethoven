@@ -1,5 +1,9 @@
 {
   "siteTitle": "Beethoven",
+  "meta": {
+    "description": "Beethoven's nine symphonies, one page each: programme notes, historic Karajan recordings to play, and a finder for live Beethoven concerts near you.",
+    "imageAlt": "Joseph Karl Stieler's portrait of Beethoven beside the site's title and the numerals I to IX"
+  },
   "documentTitle": {
     "dark": "Beethoven's Symphonies",
     "light": "Beethoven's Beats"

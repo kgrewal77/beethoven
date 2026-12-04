@@ -1,9 +1,8 @@
 import { Fragment, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { GITHUB_URL, LINKEDIN_URL } from "../../helpers/site.ts";
 import { fittedWidth, widestLine } from "../../helpers/lines.ts";
 import { content } from "../../helpers/content.ts";
 
-const GITHUB_URL = "https://github.com/kgrewal77";
-const LINKEDIN_URL = "https://linkedin.com/in/kabir-grewal-9b8b8a10a";
 
 type Props = {
   /** "sheet": full-screen mobile deck page. "card": desktop gallery card. */

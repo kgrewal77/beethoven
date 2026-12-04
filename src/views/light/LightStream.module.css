@@ -312,9 +312,54 @@
 }
 
 .panels > div {
-  padding: 8px 10px;
+  position: relative;
+  padding: 8px 10px 8px 44px; /* room for the badge on the left */
   border: 2px solid var(--slate);
   background: var(--snow);
+}
+
+/* Company badges: tiny pixel tiles, left of each bio tile's text. */
+.badges {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 26px;
+  height: 26px;
+}
+
+.badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--slate);
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font: 15px/1 var(--px);
+  box-shadow: 2px 2px 0 var(--slate);
+}
+
+/* Several companies on one tile: a 2×2 of smaller badges. */
+.badgeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+}
+
+.badgeGrid .badge {
+  border-width: 1px;
+  font-size: 7px;
+  box-shadow: none;
+}
+
+/* Deloitte's green full stop. */
+.badgeDot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
 }
 
 .panels dt {

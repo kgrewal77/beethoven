@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { GITHUB_URL, LINKEDIN_URL } from "../../helpers/site.ts";
 import { emojiIcon, setFavicon } from "../../helpers/favicon.ts";
 import Chat from "./Chat.tsx";
 import styles from "./LightStream.module.css";
@@ -14,8 +15,6 @@ const CHANNEL_URL = "https://www.youtube.com/@lfplnt";
 const THUMBNAIL_URL = `https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`;
 const SKIP_SECONDS = 30;
 
-const GITHUB_URL = "https://github.com/kgrewal77";
-const LINKEDIN_URL = "https://linkedin.com/in/kabir-grewal-9b8b8a10a";
 
 /**
  * Autoplays (with sound) only once the visitor has agreed to sound: the music
@@ -65,6 +64,36 @@ type Props = {
 };
 
 /** Light mode: one-screen pixel "live stream" — chat left, video and credits right. */
+// Pixel badges for the bio tiles, in the same order as the copy's panels:
+// a letter on each company's brand colour. Decorative: the text names them.
+type Badge = { letter: string; bg: string; fg: string; dot?: string };
+const PANEL_BADGES: Badge[][] = [
+  [{ letter: "C", bg: "#cc0000", fg: "#ffffff" }], // CVS Aetna
+  [{ letter: "D", bg: "#000000", fg: "#ffffff", dot: "#86bc25" }], // Deloitte
+  [
+    { letter: "B", bg: "#012169", fg: "#ffffff" }, // Bank of America
+    { letter: "C", bg: "#e31937", fg: "#ffffff" }, // CGI
+    { letter: "B", bg: "#f26722", fg: "#ffffff" }, // Bonfire
+    { letter: "V", bg: "#5b2a86", fg: "#ffffff" }, // Viryl Technologies
+  ],
+  [{ letter: "W", bg: "#ffd54f", fg: "#000000" }], // University of Waterloo
+];
+
+const PixelBadges = ({ badges }: { badges: Badge[] }) => (
+  <span aria-hidden className={`${styles.badges} ${badges.length > 1 ? styles.badgeGrid : ""}`}>
+    {badges.map((b, i) => (
+      <span
+        key={i}
+        className={styles.badge}
+        style={{ "--badge-bg": b.bg, "--badge-fg": b.fg } as CSSProperties}
+      >
+        {b.letter}
+        {b.dot && <span className={styles.badgeDot} style={{ background: b.dot }} />}
+      </span>
+    ))}
+  </span>
+);
+
 const LightStream = ({ autoplay, onPlay }: Props) => {
   // Fixed at mount: changing src would reload the video.
   const [src] = useState(() => embedSrc(autoplay, loadPosition()));
@@ -288,9 +317,12 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
             ))}
           </ul>
           <dl className={styles.panels}>
-            {copy.panels.map((p) => (
+            {copy.panels.map((p, i) => (
               <div key={p.text}>
-                <dt>{p.label}</dt>
+                <dt>
+                  {PANEL_BADGES[i] && <PixelBadges badges={PANEL_BADGES[i]} />}
+                  {p.label}
+                </dt>
                 <dd>{p.text}</dd>
               </div>
             ))}
