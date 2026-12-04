@@ -98,6 +98,9 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
   // Fixed at mount: changing src would reload the video.
   const [src] = useState(() => embedSrc(autoplay, loadPosition()));
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  // Until YouTube's player has loaded in the frame, show our own spinner
+  // over the empty box.
+  const [videoLoaded, setVideoLoaded] = useState(false);
 
   // Phones: swap the credit + chat for the bio panel, and back.
   const [showBio, setShowBio] = useState(false);
@@ -249,7 +252,18 @@ const LightStream = ({ autoplay, onPlay }: Props) => {
             allow="autoplay; encrypted-media; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
+            onLoad={() => setVideoLoaded(true)}
           />
+          {!videoLoaded && (
+            <div role="status" className={styles.videoLoading}>
+              <span aria-hidden className={styles.loadingDots}>
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="sr-only">{copy.videoLoading}</span>
+            </div>
+          )}
         </div>
         <div className={`${styles.pixel} ${styles.info}`}>
           <div>

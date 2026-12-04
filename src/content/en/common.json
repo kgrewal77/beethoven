@@ -1,5 +1,6 @@
 {
   "siteTitle": "Beethoven",
+  "loading": "Loading…",
   "routes": {
     "symphony": "symphony",
     "concerts": "concerts",

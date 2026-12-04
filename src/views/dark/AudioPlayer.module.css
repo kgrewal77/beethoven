@@ -1,3 +1,5 @@
+@reference "../../index.css";
+
 .player {
   position: fixed;
   left: 0;
@@ -136,7 +138,9 @@
   cursor: pointer;
   padding: 0.35rem;
   border-radius: 999px;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .muteButton:hover {
@@ -153,7 +157,7 @@
 }
 
 /* Narrow phones: keep the mute button, drop the slider to save room. */
-@media (max-width: 480px) {
+@variant max-xs {
   .volumeSlider {
     display: none;
   }
@@ -180,7 +184,7 @@
 }
 
 /* Phones: clear the page-link row that sits above the player. */
-@media (max-width: 767px) {
+@variant max-md {
   .consentToast {
     bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
   }

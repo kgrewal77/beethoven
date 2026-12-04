@@ -10,6 +10,7 @@ import styles from "./AudioPlayer.module.css";
 import { numeralArtwork, numeralArtworkNow } from "../../helpers/mediaArtwork.ts";
 import { numeralIcon, setFavicon } from "../../helpers/favicon.ts";
 import { content, format } from "../../helpers/content.ts";
+import { afterLoadIdle } from "../../helpers/idle.ts";
 
 const copy = content.common.player;
 
@@ -376,6 +377,23 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       }
       // locate only reads refs.
     }, [tracks]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // The element starts with preload="none", so no audio downloads while the
+    // page loads. Once it's idle, fetch the track's length (for the seek bar
+    // and clock). Pressing play first loads it anyway.
+    useEffect(
+      () =>
+        afterLoadIdle(() => {
+          const audio = audioRef.current;
+          if (!audio?.src) return;
+          audio.preload = "metadata";
+          if (audio.readyState > 0 || audio.networkState === audio.NETWORK_LOADING) return;
+          const position = audio.currentTime; // load() resets it
+          audio.load();
+          audio.currentTime = position;
+        }),
+      [],
+    );
 
     // Save the spot when the visitor leaves or hides the page. Goes through
     // a ref so the listener always uses the latest helpers.
@@ -829,6 +847,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
 
           <audio
             ref={audioRef}
+            preload="none"
             onEnded={handleEnded}
             onPlay={() => setIsPlaying(true)}
             onPlaying={() => {

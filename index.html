@@ -8,7 +8,40 @@
          the light page ("only light" opts out of forced darkening). -->
     <meta name="color-scheme" content="dark" />
     <title>Beethoven's Symphonies</title>
+    <!-- While the app loads: a spinner in place of the pre-rendered page
+         text (which would flash, then be replaced). The text stays in the
+         HTML for crawlers; without JavaScript nothing here applies. -->
+    <style>
+      html[data-loading] #root { visibility: hidden; }
+      html[data-loading] { background: #0f0e0c; }
+      html[data-loading][data-mode="light"] { background: #faf1dc; }
+      html[data-loading] body::after {
+        content: "";
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 2.5rem;
+        height: 2.5rem;
+        margin: -1.25rem 0 0 -1.25rem;
+        border: 3px solid #c9a22733;
+        border-top-color: #c9a227;
+        border-radius: 50%;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      html[data-loading][data-mode="light"] body::after {
+        border-color: #22679a33;
+        border-top-color: #22679a;
+      }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        html[data-loading] body::after { animation-duration: 3s; }
+      }
+    </style>
     <script>
+      // Spinner until the app's first render (main.tsx clears it). If the
+      // app never starts (script blocked or failed), show the page text.
+      document.documentElement.dataset.loading = "";
+      setTimeout(() => delete document.documentElement.dataset.loading, 10000);
       // Apply the saved mode before first paint (no dark flash in light mode).
       try {
         if (localStorage.getItem("mode") === "light") {

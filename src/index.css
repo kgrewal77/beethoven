@@ -9,6 +9,12 @@
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Inter", system-ui, sans-serif;
   --font-pixel: "Silkscreen", monospace;
+
+  /* Screen sizes, shared with JS (src/helpers/breakpoints.ts; a test keeps
+     them in step). Phone < md <= tablet < lg <= desktop. xs: narrow phones. */
+  --breakpoint-xs: 30rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
 }
 
 html[data-mode="light"] body {

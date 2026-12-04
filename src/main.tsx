@@ -13,6 +13,7 @@ import { language } from './helpers/content.ts'
 import { installErrorReporting } from './helpers/errorReporting.ts'
 import App from './views/App.tsx'
 import ErrorBoundary from './views/ErrorBoundary.tsx'
+import Ready from './views/Ready.tsx'
 
 // Screen readers and hyphenation follow the language we serve.
 document.documentElement.lang = language
@@ -24,5 +25,6 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
+    <Ready />
   </StrictMode>,
 )

@@ -10,6 +10,7 @@ import { mergeContent } from './src/helpers/merge.ts'
 import { noscriptBody, noscriptStyles } from './src/helpers/noscript.ts'
 import { pageBody, type PageCopy } from './src/helpers/prerender.ts'
 import { pathFor, type RouteSlugs } from './src/helpers/routes.ts'
+import { NARROW_QUERY, WIDE_PORTRAIT_SIZES, WIDE_QUERY } from './src/helpers/breakpoints.ts'
 import {
   allPages,
   DEFAULT_LANGUAGE,
@@ -99,10 +100,13 @@ const localize = (html: string, lang: string, page: number, preloads: string) =>
 const preloadTags = (files: string[]) => {
   const find = (pattern: RegExp) => files.find((f) => pattern.test(f))
   const tags: string[] = []
-  const desktop = find(/beethoven-stieler-(?!mobile)[\w-]+\.avif$/)
-  const mobile = find(/beethoven-stieler-mobile-[\w-]+\.avif$/)
-  if (mobile) tags.push(`<link rel="preload" as="image" type="image/avif" href="/${mobile}" media="(max-width: 1023px)" fetchpriority="high" />`)
-  if (desktop) tags.push(`<link rel="preload" as="image" type="image/avif" href="/${desktop}" media="(min-width: 1024px)" fetchpriority="high" />`)
+  // Vite's file hashes are 8 characters.
+  const desktop = find(/beethoven-stieler-[\w-]{8}\.avif$/)
+  const medium = find(/beethoven-stieler-1280-[\w-]{8}\.avif$/)
+  const mobile = find(/beethoven-stieler-mobile-[\w-]{8}\.avif$/)
+  if (mobile) tags.push(`<link rel="preload" as="image" type="image/avif" href="/${mobile}" media="${NARROW_QUERY}" fetchpriority="high" />`)
+  // Same choice of size as the <picture> in IntroSlide.tsx.
+  if (desktop && medium) tags.push(`<link rel="preload" as="image" type="image/avif" imagesrcset="/${medium} 1280w, /${desktop} 1920w" imagesizes="${WIDE_PORTRAIT_SIZES}" media="${WIDE_QUERY}" fetchpriority="high" />`)
   for (const font of [/cormorant-garamond-latin-500-normal-[\w-]+\.woff2$/, /inter-latin-400-normal-[\w-]+\.woff2$/]) {
     const file = find(font)
     if (file) tags.push(`<link rel="preload" as="font" type="font/woff2" href="/${file}" crossorigin />`)

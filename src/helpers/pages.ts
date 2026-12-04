@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { content, language } from "./content.ts";
 import { pageFor, pathFor } from "./routes.ts";
 import { odeToJoyTrack, symphonies, symphonyTrackId } from "./symphonies.ts";
@@ -27,3 +28,16 @@ export const pathForPage = (page: number) =>
 /** The page an address points to (the intro if it isn't one). */
 export const pageForPath = (pathname: string) =>
   pageFor(pathname, language, content.common.routes) ?? INTRO_PAGE;
+
+/**
+ * Props for a link to a page. Real links (crawlable, open in a new tab with
+ * Ctrl/Cmd); a plain click flips the deck instead of reloading the page.
+ */
+export const pageLink = (page: number, goTo: (page: number) => void) => ({
+  href: pathForPage(page),
+  onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    goTo(page);
+  },
+});

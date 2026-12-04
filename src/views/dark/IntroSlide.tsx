@@ -1,17 +1,19 @@
 // Joseph Karl Stieler, "Beethoven mit dem Manuskript der Missa solemnis"
 // (1820). Public domain, via Wikimedia Commons. Imported so Vite fingerprints
 // them (cached for a year). AVIF for browsers that take it, JPEG otherwise:
-// desktop 1920px AVIF (~255 KB) / 1600px JPEG (~330 KB), phones and tablets
+// desktop 1920px AVIF (~255 KB) or 1280px (~125 KB, for smaller or
+// standard-density screens) / 1600px JPEG (~330 KB), phones and tablets
 // 900px AVIF (~64 KB) / JPEG (~150 KB).
 import { content } from "../../helpers/content.ts";
+import { NARROW_QUERY, WIDE_PORTRAIT_SIZES } from "../../helpers/breakpoints.ts";
 import portraitAvif from "../../assets/images/beethoven-stieler.avif";
+import portrait1280Avif from "../../assets/images/beethoven-stieler-1280.avif";
 import portraitJpeg from "../../assets/images/beethoven-stieler.jpg";
 import portraitMobileAvif from "../../assets/images/beethoven-stieler-mobile.avif";
 import portraitMobileJpeg from "../../assets/images/beethoven-stieler-mobile.jpg";
 
 const copy = content.common.intro;
 
-const MOBILE = "(max-width: 1023px)";
 const SOURCE =
   "https://commons.wikimedia.org/wiki/File:Joseph_Karl_Stieler%27s_Beethoven_mit_dem_Manuskript_der_Missa_solemnis.jpg";
 
@@ -33,11 +35,15 @@ const IntroSlide = ({ variant }: Props) => {
       className={`relative flex h-full items-center justify-center overflow-hidden bg-ink ${shape}`}
     >
       <picture>
-        {/* Small screens get the compressed copy (matches the desktop
-            gallery breakpoint in App.tsx). */}
-        <source media={MOBILE} type="image/avif" srcSet={portraitMobileAvif} />
-        <source media={MOBILE} srcSet={portraitMobileJpeg} />
-        <source type="image/avif" srcSet={portraitAvif} />
+        {/* Below desktop width, the compressed copy (by width alone: a
+            wide touch screen still gets the big one). */}
+        <source media={NARROW_QUERY} type="image/avif" srcSet={portraitMobileAvif} />
+        <source media={NARROW_QUERY} srcSet={portraitMobileJpeg} />
+        <source
+          type="image/avif"
+          srcSet={`${portrait1280Avif} 1280w, ${portraitAvif} 1920w`}
+          sizes={WIDE_PORTRAIT_SIZES}
+        />
         <img
           src={portraitJpeg}
           alt={copy.portraitAlt}
