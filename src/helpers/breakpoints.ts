@@ -5,6 +5,8 @@
 /** Breakpoints in rem, as in the Tailwind theme. */
 export const BREAKPOINTS = { xs: 30, md: 48, lg: 64 } as const;
 
+/** Narrow phones, below the xs breakpoint. */
+export const PHONE_QUERY = `(width < ${BREAKPOINTS.xs}rem)`;
 /** Tablet width and up. */
 export const TABLET_QUERY = `(width >= ${BREAKPOINTS.md}rem)`;
 /** Desktop width and up, whatever the input (for picking image sizes). */

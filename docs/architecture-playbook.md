@@ -187,6 +187,7 @@ There is one source for JS, `src/helpers/breakpoints.ts`, with no DOM so
 
 ```ts
 export const BREAKPOINTS = { xs: 30, md: 48, lg: 64 } as const; // rem
+export const PHONE_QUERY  = `(width < ${BREAKPOINTS.xs}rem)`;
 export const TABLET_QUERY = `(width >= ${BREAKPOINTS.md}rem)`;
 export const WIDE_QUERY   = `(width >= ${BREAKPOINTS.lg}rem)`;
 export const NARROW_QUERY = `(width < ${BREAKPOINTS.lg}rem)`;
@@ -199,6 +200,8 @@ export const DESKTOP_QUERY = `${WIDE_QUERY} and (pointer: fine)`;
 - `src/hooks/useScreenSize.ts` is a `useSyncExternalStore` hook that subscribes
   to both queries' `change` events, so components re-render on resize and on
   input changes.
+- `src/hooks/useMediaQuery.ts` is the same pattern for a single query
+  (`useMediaQuery(PHONE_QUERY)`), for components that switch on one width.
 - A test (`server/__tests__/breakpoints.test.ts`) reads `index.css` with `fs`
   and checks that its `--breakpoint-*` values equal `BREAKPOINTS`.
 - Media queries in HTML (`<source media>`, `<link rel=preload media>`) use the

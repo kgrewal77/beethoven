@@ -7,7 +7,6 @@
   "recording": "Recording",
   "recordingCredit": "{orchestra} — {conductor}, conductor",
   "recordingSource": "Source: Internet Archive ↗",
-  "odeToJoy": "Symphony No. 9 Movement 4 “Ode to Joy”",
   "movement": "{numeral}. {name}",
   "mediaArtist": "Ludwig van Beethoven",
   "mediaArtistRecording": "Beethoven · {conductor}, {orchestra}",
@@ -41,7 +40,13 @@
         "conductor": "Herbert von Karajan",
         "orchestra": "Berliner Philharmoniker",
         "year": "1962"
-      }
+      },
+      "movements": [
+        "Adagio molto – Allegro con brio",
+        "Larghetto",
+        "Scherzo: Allegro",
+        "Allegro molto"
+      ]
     },
     "3": {
       "key": "E-flat major",
@@ -54,7 +59,13 @@
         "conductor": "Herbert von Karajan",
         "orchestra": "Berliner Philharmoniker",
         "year": "1962"
-      }
+      },
+      "movements": [
+        "Allegro con brio",
+        "Marcia funebre: Adagio assai",
+        "Scherzo: Allegro vivace",
+        "Finale: Allegro molto"
+      ]
     },
     "4": {
       "key": "B-flat major",
@@ -66,7 +77,13 @@
         "conductor": "Herbert von Karajan",
         "orchestra": "Berliner Philharmoniker",
         "year": "1962"
-      }
+      },
+      "movements": [
+        "Adagio – Allegro vivace",
+        "Adagio",
+        "Allegro vivace",
+        "Allegro ma non troppo"
+      ]
     },
     "5": {
       "key": "C minor",
@@ -78,7 +95,13 @@
         "conductor": "Herbert von Karajan",
         "orchestra": "Berliner Philharmoniker",
         "year": "1962"
-      }
+      },
+      "movements": [
+        "Allegro con brio",
+        "Andante con moto",
+        "Allegro",
+        "Allegro"
+      ]
     },
     "6": {
       "key": "F major",
@@ -91,7 +114,14 @@
         "conductor": "Herbert von Karajan",
         "orchestra": "Berliner Philharmoniker",
         "label": "Deutsche Grammophon 2535 305 (LP)"
-      }
+      },
+      "movements": [
+        "Awakening of cheerful feelings on arrival in the country",
+        "Scene by the brook",
+        "Merry gathering of country folk",
+        "Thunderstorm",
+        "Shepherd's song: Happy and thankful feelings after the storm"
+      ]
     },
     "7": {
       "key": "A major",
@@ -104,7 +134,13 @@
         "orchestra": "Berliner Philharmoniker",
         "year": "1963",
         "label": "Deutsche Grammophon"
-      }
+      },
+      "movements": [
+        "Poco sostenuto – Vivace",
+        "Allegretto",
+        "Presto – Assai meno presto",
+        "Allegro con brio"
+      ]
     },
     "8": {
       "key": "F major",
@@ -117,7 +153,13 @@
         "orchestra": "Berliner Philharmoniker",
         "year": "1963",
         "label": "Deutsche Grammophon"
-      }
+      },
+      "movements": [
+        "Allegro vivace e con brio",
+        "Allegretto scherzando",
+        "Tempo di menuetto",
+        "Allegro vivace"
+      ]
     },
     "9": {
       "key": "D minor",
@@ -138,7 +180,13 @@
         ],
         "chorus": "Wiener Singverein (chorus master Reinhold Schmidt)",
         "label": "Deutsche Grammophon"
-      }
+      },
+      "movements": [
+        "Allegro ma non troppo, un poco maestoso",
+        "Molto vivace",
+        "Adagio molto e cantabile",
+        "Finale: Presto – Allegro assai (“Ode to Joy”)"
+      ]
     }
   }
 }

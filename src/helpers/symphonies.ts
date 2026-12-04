@@ -1,7 +1,7 @@
 import type { Track } from "../views/dark/AudioPlayer.tsx";
 import { content, format } from "./content.ts";
 import { archive, B9, media, notesUrl } from "./media.ts";
-import { buildMovements } from "./movements.ts";
+import { buildMovements, parseTimestamp } from "./movements.ts";
 
 export type Symphony = {
   number: number;
@@ -71,14 +71,22 @@ export const symphonyTitle = (s: Symphony) =>
     ? format(copy.titleWithNickname, { number: s.number, nickname: s.nickname })
     : format(copy.title, { number: s.number });
 
+// Where No. 9's finale (the fourth movement) starts in the file.
+const finaleStart = parseTimestamp(media[8].movements?.[3] ?? "0:00");
+
 // "Ode to Joy": the same Karajan No. 9 file as Symphony IX, but its own track
 // (different title), so it keeps its own position. Used by the intro and the
 // concert finder, which share it — and so share its timestamp.
 export const odeToJoyTrack: Track = {
   id: "ode-to-joy",
   src: archive(B9, "Beethoven, L. van • Symphony no. 9 in D minor op. 125.mp3"),
-  title: copy.odeToJoy,
-  clipStart: 46 * 60, // file 46:00 plays as 0:00; length runs from here to the end
+  // As Symphony IX's track shows it during the finale.
+  title: format(content.common.player.titleWithMovement, {
+    title: symphonyTitle(symphonies[8]),
+    movement: format(copy.movement, { numeral: "IV", name: symphonies[8].movements?.[3] ?? "" }),
+  }),
+  // The finale only: its start plays as 0:00; length runs to the end.
+  clipStart: finaleStart,
   numeral: "IX",
   artist: recordingArtist(symphonies[8]), // same recording as Symphony IX
 };

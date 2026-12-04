@@ -51,6 +51,7 @@ export const media: SymphonyMedia[] = [
     numeral: "II",
     audio: archive(B2, "Beethoven - Symphony no. 2 in D major, Op. 36 (Herbert von Karajan).mp3"),
     source: details(B2),
+    movements: ["0:00", "10:18", "20:52", "24:46"],
   },
   {
     numeral: "III",
@@ -59,36 +60,43 @@ export const media: SymphonyMedia[] = [
       "Beethoven - Symphony no. 3 in E-flat major, Op. 55 “Eroica” (Herbert von Karajan).mp3",
     ),
     source: details(B3),
+    movements: ["0:00", "14:48", "31:55", "37:41"],
   },
   {
     numeral: "IV",
     audio: archive(B4, "Beethoven - Symphony no. 4 in B-flat major, Op. 60 (Herbert von Karajan).mp3"),
     source: details(B4),
+    movements: ["0:00", "9:56", "19:54", "25:38"],
   },
   {
     numeral: "V",
     audio: archive(B5, "Beethoven - Symphony no. 5 in C minor, Op. 67 (Herbert von Karajan).mp3"),
     source: details(B5),
+    movements: ["0:00", "7:20", "17:25", "22:19"],
   },
   {
     numeral: "VI",
     // LP transfer split across its two sides.
     audio: [archive(B6, "DG 2535 305•f1.mp3"), archive(B6, "DG 2535 305•f2.mp3")],
     source: details(B6),
+    movements: ["0:00", "8:58", "20:31", "23:27", "26:47"],
   },
   {
     numeral: "VII",
     audio: archive(B7, "Beethoven • Symphony n° 7 (Herbert von Karajan).mp3"),
     source: details(B7),
+    movements: ["0:00", "11:26", "19:27", "27:15"],
   },
   {
     numeral: "VIII",
     audio: archive(B8, "Beethoven • Symphony n° 8 (Herbert von Karajan).mp3"),
     source: details(B8),
+    movements: ["0:00", "9:21", "13:19", "19:18"],
   },
   {
     numeral: "IX",
     audio: archive(B9, "Beethoven, L. van • Symphony no. 9 in D minor op. 125.mp3"),
     source: details(B9),
+    movements: ["0:00", "15:23", "26:26", "42:54"],
   },
 ];

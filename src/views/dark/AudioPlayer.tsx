@@ -12,6 +12,8 @@ import { numeralIcon, setFavicon } from "../../helpers/favicon.ts";
 import { content, format } from "../../helpers/content.ts";
 import { afterLoadIdle } from "../../helpers/idle.ts";
 import { movementAt, type Movement } from "../../helpers/movements.ts";
+import { PHONE_QUERY } from "../../helpers/breakpoints.ts";
+import { useMediaQuery } from "../../hooks/useMediaQuery.ts";
 
 const copy = content.common.player;
 
@@ -76,6 +78,10 @@ const volumeIsSettable = (() => {
     return false;
   }
 })();
+
+// How long playback may sit waiting for audio (e.g. the Internet Archive is
+// down or crawling) before the player gives up and says so.
+const LOAD_TIMEOUT_MS = 15_000;
 
 const formatTime = (seconds: number) => {
   if (!Number.isFinite(seconds)) return "0:00";
@@ -241,6 +247,9 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       tracks[0],
     );
     const [isPlaying, setIsPlaying] = useState(false);
+    // "loading": playback asked for, audio not arriving yet (spinner).
+    // "error": the file failed or took too long (message; play retries).
+    const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
     const showConsent = consent === null && tracks.length > 0;
     // Position/duration across the whole track, spanning all of its parts.
     const [currentTime, setCurrentTime] = useState(0);
@@ -477,6 +486,31 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       if (audioRef.current) audioRef.current.volume = value;
     };
 
+    // Narrow phones: no room for the slider in the bar, so the speaker opens
+    // a vertical one in a popup (with its own mute button).
+    const phone = useMediaQuery(PHONE_QUERY);
+    const [volumeOpen, setVolumeOpen] = useState(false);
+    const volumeRef = useRef<HTMLDivElement>(null);
+    const speakerRef = useRef<HTMLButtonElement>(null);
+    const popupOpen = phone && volumeOpen;
+    useEffect(() => {
+      if (!popupOpen) return;
+      const onPointer = (e: PointerEvent) => {
+        if (!volumeRef.current?.contains(e.target as Node)) setVolumeOpen(false);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== "Escape") return;
+        setVolumeOpen(false);
+        speakerRef.current?.focus();
+      };
+      document.addEventListener("pointerdown", onPointer);
+      document.addEventListener("keydown", onKey);
+      return () => {
+        document.removeEventListener("pointerdown", onPointer);
+        document.removeEventListener("keydown", onKey);
+      };
+    }, [popupOpen]);
+
     const toggleMute = () => {
       const track = currentTrackRef.current;
       if (!track) return;
@@ -485,10 +519,39 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       );
     };
 
+    // After a failure the element won't play its source again on its own:
+    // reload it at the same spot, then play.
+    const play = () => {
+      const audio = audioRef.current;
+      if (!audio) return Promise.resolve();
+      if (audio.error || loadStateRef.current === "error") {
+        const position = audio.currentTime; // load() resets it
+        audio.load();
+        audio.currentTime = position;
+      }
+      setLoadState("idle");
+      return audio.play().catch(() => {}); // failures land in onError
+    };
+    const loadStateRef = useRef(loadState);
+    useEffect(() => {
+      loadStateRef.current = loadState;
+    }, [loadState]);
+
+    // Still waiting after the timeout: stop trying and show the error.
+    useEffect(() => {
+      if (loadState !== "loading") return;
+      const timer = setTimeout(() => {
+        transitionId.current++; // cancel any fade waiting on this
+        audioRef.current?.pause();
+        setLoadState("error");
+      }, LOAD_TIMEOUT_MS);
+      return () => clearTimeout(timer);
+    }, [loadState]);
+
     const handleConsent = (accepted: boolean) => {
       onConsent(accepted);
       if (accepted) {
-        audioRef.current?.play();
+        play();
         setIsPlaying(true);
       }
     };
@@ -497,7 +560,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       if (isPlaying) {
         audioRef.current?.pause();
       } else {
-        audioRef.current?.play();
+        play();
         // Pressing play is agreeing to sound: the popup goes away.
         if (consent !== true) onConsent(true);
       }
@@ -652,13 +715,18 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       // volumeFor only reads refs.
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+    const playRef = useRef(play);
+    useEffect(() => {
+      playRef.current = play;
+    });
+
     const resume = useCallback(async (fadeMs = 0) => {
       const audio = audioRef.current;
       const track = currentTrackRef.current;
       if (!audio || !track) return;
       const id = ++transitionId.current;
       audio.volume = fadeMs > 0 ? 0 : volumeFor(track.id);
-      await audio.play();
+      await playRef.current();
       if (fadeMs > 0) {
         await fadeVolume(
           audio,
@@ -689,7 +757,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     useEffect(() => {
       mediaActions.current = {
         play: () => {
-          audioRef.current?.play();
+          play();
           if (consent !== true) onConsent(true);
         },
         pause: () => audioRef.current?.pause(),
@@ -796,8 +864,16 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
               className={styles.playButton}
               onClick={togglePlay}
               aria-label={isPlaying ? copy.pause : copy.play}
+              aria-busy={loadState === "loading"}
             >
               {/* Drawn icons: phones render ⏸ as a colour emoji. */}
+              {loadState === "loading" ? (
+                <svg aria-hidden viewBox="0 0 24 24" width="1em" height="1em" fill="none"
+                  className={styles.loadingIcon}>
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+                  <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                </svg>
+              ) : (
               <svg aria-hidden viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor">
                 {isPlaying ? (
                   <>
@@ -808,6 +884,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
                   <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" />
                 )}
               </svg>
+              )}
             </button>
 
             <ScrollingTitle
@@ -823,15 +900,51 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
             </span>
 
             {volumeIsSettable && (
-              <div className={styles.volume}>
-                <button
-                  className={styles.muteButton}
-                  onClick={toggleMute}
-                  aria-label={trackVolume > 0 ? copy.mute : copy.unmute}
-                >
-                  <VolumeIcon level={trackVolume} />
-                </button>
-                <input
+              <div className={styles.volume} ref={volumeRef}>
+                {phone ? (
+                  <button
+                    ref={speakerRef}
+                    className={styles.muteButton}
+                    onClick={() => setVolumeOpen((o) => !o)}
+                    aria-label={copy.volume}
+                    aria-expanded={volumeOpen}
+                    aria-controls="player-volume-popup"
+                  >
+                    <VolumeIcon level={trackVolume} />
+                  </button>
+                ) : (
+                  <button
+                    className={styles.muteButton}
+                    onClick={toggleMute}
+                    aria-label={trackVolume > 0 ? copy.mute : copy.unmute}
+                  >
+                    <VolumeIcon level={trackVolume} />
+                  </button>
+                )}
+                {popupOpen && (
+                  <div id="player-volume-popup" className={styles.volumePopup}>
+                    <input
+                      type="range"
+                      className={styles.volumeSliderVertical}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={trackVolume}
+                      onChange={(e) => setTrackVolume(Number(e.target.value))}
+                      aria-label={format(copy.volumeFor, { title: currentTrack.title })}
+                      aria-valuetext={`${Math.round(trackVolume * 100)}%`}
+                      aria-orientation="vertical"
+                    />
+                    <button
+                      className={styles.muteButton}
+                      onClick={toggleMute}
+                      aria-label={trackVolume > 0 ? copy.mute : copy.unmute}
+                    >
+                      <VolumeIcon level={trackVolume} />
+                    </button>
+                  </div>
+                )}
+                {!phone && <input
                   type="range"
                   className={styles.volumeSlider}
                   min={0}
@@ -841,12 +954,18 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
                   onChange={(e) => setTrackVolume(Number(e.target.value))}
                   aria-label={format(copy.volumeFor, { title: currentTrack.title })}
                   aria-valuetext={`${Math.round(trackVolume * 100)}%`}
-                />
+                />}
               </div>
             )}
           </div>
 
-          <div className={styles.progressWrap}>
+          {/* Announced to screen readers as it changes. On failure it takes
+              the seek bar's place, which has nothing to seek anyway. */}
+          <p role="status" className={loadState === "error" ? styles.loadError : styles.srOnly}>
+            {loadState === "error" ? copy.loadFailed : loadState === "loading" ? copy.loading : ""}
+          </p>
+
+          <div className={styles.progressWrap} hidden={loadState === "error"}>
             <input
               type="range"
               className={styles.progress}
@@ -878,8 +997,18 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
             ref={audioRef}
             preload="none"
             onEnded={handleEnded}
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e) => {
+              setIsPlaying(true);
+              // Nothing buffered to play from yet: show the spinner.
+              if (e.currentTarget.readyState < e.currentTarget.HAVE_FUTURE_DATA) setLoadState("loading");
+            }}
+            onWaiting={() => setLoadState("loading")}
+            onError={(e) => {
+              // A src was set and failed (not the element starting empty).
+              if (e.currentTarget.error) setLoadState("error");
+            }}
             onPlaying={() => {
+              setLoadState("idle");
               // Playback (re)started, e.g. a new track after a fade, or
               // coming back from light mode: refresh the OS widget.
               const track = currentTrackRef.current;
@@ -893,7 +1022,10 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
                 ms.playbackState = "playing";
               }
             }}
-            onPause={() => setIsPlaying(false)}
+            onPause={() => {
+              setIsPlaying(false);
+              setLoadState((s) => (s === "loading" ? "idle" : s));
+            }}
             onLoadedMetadata={(e) => {
               const track = currentTrackRef.current;
               if (track) {

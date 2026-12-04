@@ -47,12 +47,15 @@
     "label": "Musikplayer",
     "play": "Abspielen",
     "pause": "Pause",
+    "volume": "Lautstärke",
     "mute": "Stumm",
     "unmute": "Ton an",
     "volumeFor": "Lautstärke für {title}",
     "seek": "Spulen",
     "seekPosition": "{time} von {total}",
-    "seekPositionMovement": "{time} von {total}, {movement}"
+    "seekPositionMovement": "{time} von {total}, {movement}",
+    "loading": "Wird geladen…",
+    "loadFailed": "Aufnahme konnte nicht geladen werden. Zum Wiederholen auf Abspielen drücken."
   },
   "noscript": {
     "intro": "Diese Seite funktioniert am besten mit aktiviertem JavaScript. Ohne JavaScript findest du hier die neun Sinfonien zum Anhören.",
