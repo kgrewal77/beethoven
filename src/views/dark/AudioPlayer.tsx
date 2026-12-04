@@ -251,6 +251,19 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     // "error": the file failed or took too long (message; play retries).
     const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
     const showConsent = consent === null && tracks.length > 0;
+    // Music only ever plays once the visitor has allowed it: "Yes" on the
+    // popup, the play button, the OS media controls, or playing the video in
+    // light mode. Anything else that starts playback is stopped at once (see
+    // onPlay). A ref so it's current inside callbacks and set synchronously
+    // before the play() that a click asks for.
+    const allowedRef = useRef(consent === true);
+    useEffect(() => {
+      allowedRef.current = consent === true;
+    }, [consent]);
+    const allowSound = () => {
+      allowedRef.current = true;
+      if (consent !== true) onConsent(true);
+    };
     // Position/duration across the whole track, spanning all of its parts.
     const [currentTime, setCurrentTime] = useState(0);
     // Duration of each part file, keyed by src; ref mirror for callbacks.
@@ -549,7 +562,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     }, [loadState]);
 
     const handleConsent = (accepted: boolean) => {
-      onConsent(accepted);
+      if (accepted) allowSound();
+      else onConsent(false);
       if (accepted) {
         play();
         setIsPlaying(true);
@@ -560,9 +574,9 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       if (isPlaying) {
         audioRef.current?.pause();
       } else {
-        play();
         // Pressing play is agreeing to sound: the popup goes away.
-        if (consent !== true) onConsent(true);
+        allowSound();
+        play();
       }
       setIsPlaying(!isPlaying);
     };
@@ -658,7 +672,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         };
 
         // Paused (or no consent yet): swap silently, never start playback.
-        if (audio.paused) {
+        if (audio.paused || !allowedRef.current) {
           swapIn();
           audio.volume = volumeFor(target.id);
           return;
@@ -723,7 +737,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     const resume = useCallback(async (fadeMs = 0) => {
       const audio = audioRef.current;
       const track = currentTrackRef.current;
-      if (!audio || !track) return;
+      if (!audio || !track || !allowedRef.current) return;
       const id = ++transitionId.current;
       audio.volume = fadeMs > 0 ? 0 : volumeFor(track.id);
       await playRef.current();
@@ -757,8 +771,8 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
     useEffect(() => {
       mediaActions.current = {
         play: () => {
+          allowSound();
           play();
-          if (consent !== true) onConsent(true);
         },
         pause: () => audioRef.current?.pause(),
         previous: () => skip(-1, true),
@@ -998,6 +1012,11 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
             preload="none"
             onEnded={handleEnded}
             onPlay={(e) => {
+              // Started without the visitor allowing sound: stop it.
+              if (!allowedRef.current) {
+                e.currentTarget.pause();
+                return;
+              }
               setIsPlaying(true);
               // Nothing buffered to play from yet: show the spinner.
               if (e.currentTarget.readyState < e.currentTarget.HAVE_FUTURE_DATA) setLoadState("loading");

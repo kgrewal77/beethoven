@@ -3,8 +3,9 @@
 // fallback in index.html). Everything displayed is copy, in
 // content/<lang>/symphonies.json under the same number.
 
+/** A file in an archive.org item; `file` may sit in a folder ("CD 4/01. …"). */
 export const archive = (id: string, file: string) =>
-  `https://archive.org/download/${id}/${encodeURIComponent(file)}`;
+  `https://archive.org/download/${id}/${file.split("/").map(encodeURIComponent).join("/")}`;
 
 export const details = (id: string) => `https://archive.org/details/${id}`;
 
@@ -23,8 +24,12 @@ const B5 =
   "beethoven-symphony-no.-5-in-c-minor-op.-67-herbert-von-karajan-1962-dvg";
 const B6 =
   "dg-2535-305-beethoven-o-symphonie-n-6-pastorale-herbert-von-karajan";
-const B7 = "beethoven-o-symphony-n-7-herbert-von-karajan";
-const B8 = "beethoven-o-symphony-n-8-herbert-von-karajan";
+// The whole 1963 cycle, one file per movement. Used for 7 and 8, whose
+// single-file uploads are movements joined end to end: their headers give
+// only the first movement's length, so Firefox can't seek past it.
+const CYCLE = "flac-herbert-von-karajan-beethoven-9-symphonies-1963-dfe7e97f";
+const cycle = (cd: number, files: string[]) =>
+  files.map((f) => archive(CYCLE, `CD ${cd}/${f} (SACD Stereo).mp3`));
 export const B9 =
   "30220921-beethoven-symphony-no.-9-in-d-minor-op.-125-herbert-von-karajan";
 
@@ -83,15 +88,26 @@ export const media: SymphonyMedia[] = [
   },
   {
     numeral: "VII",
-    audio: archive(B7, "Beethoven • Symphony n° 7 (Herbert von Karajan).mp3"),
-    source: details(B7),
-    movements: ["0:00", "11:26", "19:27", "27:15"],
+    // One part per movement, so each starts where the last part ends.
+    audio: cycle(4, [
+      "01. Symphony No. 7 in A Major, Op. 92 - 1. Poco sostenuto - Vivace",
+      "02. Symphony No. 7 in A Major, Op. 92 - 2. Allegretto",
+      "03. Symphony No. 7 in A Major, Op. 92 - 3. Presto - Assai meno presto",
+      "04. Symphony No. 7 in A Major, Op. 92 - 4. Allegro con brio",
+    ]),
+    source: details(CYCLE),
+    movements: ["0:00", "11:27", "19:29", "27:18"],
   },
   {
     numeral: "VIII",
-    audio: archive(B8, "Beethoven • Symphony n° 8 (Herbert von Karajan).mp3"),
-    source: details(B8),
-    movements: ["0:00", "9:21", "13:19", "19:18"],
+    audio: cycle(4, [
+      "05. Symphony No. 8 in F Major, Op. 93 - 1. Allegro vivace e con brio",
+      "06. Symphony No. 8 in F Major, Op. 93 - 2. Allegretto scherzando",
+      "07. Symphony No. 8 in F Major, Op. 93 - 3. Tempo di menuetto",
+      "08. Symphony No. 8 in F Major, Op. 93 - 4. Allegro vivace",
+    ]),
+    source: details(CYCLE),
+    movements: ["0:00", "9:22", "13:20", "19:19"],
   },
   {
     numeral: "IX",
