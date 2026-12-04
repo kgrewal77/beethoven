@@ -1,12 +1,15 @@
 // Accessibility check: serves the built site (dist/), walks every page in
 // dark and light mode at desktop and phone sizes, in each language, and runs
 // axe on each.
+// The preview server sends the production security headers, so anything the
+// Content-Security-Policy blocks on our pages fails the scan too.
 // Exits 1 if axe finds anything. Run `npm run build` first.
 //   npm run a11y
 import { readFileSync, readdirSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium } from "playwright";
 import { preview } from "vite";
+import { readScriptHashes, securityHeaders } from "../server/securityHeaders.ts";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 const VIEWPORTS = {
@@ -21,10 +24,22 @@ const PAGE_COUNT = 12; // intro, nine symphonies, concerts, programme
 const SETTLE_MS = 900; // page flip animation plus the music settle delay
 
 // Static files only: the concerts API isn't needed to render the pages.
+const headers = Object.entries(securityHeaders(readScriptHashes("dist")));
 const server = await preview({
   configFile: false,
   logLevel: "warn",
   preview: { port: 0, strictPort: false },
+  plugins: [
+    {
+      name: "security-headers",
+      configurePreviewServer: (s) => {
+        s.middlewares.use((_req, res, next) => {
+          for (const [name, value] of headers) res.setHeader(name, value);
+          next();
+        });
+      },
+    },
+  ],
 });
 const url = server.resolvedUrls.local[0];
 
@@ -56,6 +71,20 @@ try {
     const context = await browser.newContext({ viewport, reducedMotion: "reduce", locale: "en-US" });
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+    // Our own pages' policy violations (not those inside YouTube's frame).
+    await page.addInitScript(() => {
+      if (window.top !== window) return;
+      document.addEventListener("securitypolicyviolation", (e) => {
+        const where = e.sourceFile ? ` at ${e.sourceFile}:${e.lineNumber}` : "";
+        const sample = e.sample ? ` "${e.sample}"` : "";
+        console.error(`CSP blocked ${e.blockedURI || "inline"} (${e.effectiveDirective})${where}${sample} on ${location.pathname}`);
+      });
+    });
+    page.on("console", (m) => {
+      if (m.type() === "error" && m.text().startsWith("CSP blocked")) {
+        errors.push(`${name}: ${m.text()}`);
+      }
+    });
     await page.goto(new URL(lang === "en" ? "/" : `/${lang}`, url).href, { waitUntil: "load" });
     await page.waitForTimeout(SETTLE_MS);
 

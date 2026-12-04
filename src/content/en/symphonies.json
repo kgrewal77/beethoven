@@ -8,6 +8,7 @@
   "recordingCredit": "{orchestra} — {conductor}, conductor",
   "recordingSource": "Source: Internet Archive ↗",
   "odeToJoy": "Symphony No. 9 Movement 4 “Ode to Joy”",
+  "movement": "{numeral}. {name}",
   "mediaArtist": "Ludwig van Beethoven",
   "mediaArtistRecording": "Beethoven · {conductor}, {orchestra}",
   "mediaAlbum": "Beethoven — The Nine Symphonies",
@@ -17,12 +18,18 @@
       "opus": "Op. 21",
       "composed": "1799–1800",
       "premiere": "2 April 1800, Vienna",
-      "blurb": "Beethoven's First hews closest of the Nine to the Classical, orderly style of Haydn and Mozart, while its bold dynamics, dissonant opening chord progression, and accelerated 3rd movement Minuet foreshadow his emerging, expressive Romantic style. Note the greater presence of wind instruments, transitioning from their pastoral supporting role to melodic prominence, possibly influenced by French Revolutionary martial music.",
+      "blurb": "Beethoven's First hews closest of the Nine to the Classical, orderly style of Haydn and Mozart, while its bold dynamics, dissonant opening chord progression, and accelerated 3rd movement Minuet foreshadow his emerging, expressive Romantic style. Note the greater presence of wind instruments, transitioning from their pastoral supporting role to melodic prominence, possibly influenced by French Revolutionary martial ensembles.",
       "recording": {
         "conductor": "Herbert von Karajan",
         "orchestra": "Berliner Philharmoniker",
         "year": "1961"
-      }
+      },
+      "movements": [
+        "Adagio molto – Allegro con brio",
+        "Andante cantabile con moto",
+        "Menuetto: Allegro molto e vivace",
+        "Finale: Adagio – Allegro molto e vivace"
+      ]
     },
     "2": {
       "key": "D major",

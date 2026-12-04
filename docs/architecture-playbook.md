@@ -281,6 +281,11 @@ from the same helpers the app uses.
    every `[page, lang]` pair. `closeBundle` then writes them to
    `dist/<path>/index.html`. The server serves `<path>/index.html` for
    `<path>`.
+   **Watch out:** the dev server also calls `closeBundle` when it stops, with
+   dev HTML (the `/@react-refresh` script) in the plugin's state. Record
+   `config.command === 'build'` in `configResolved` and do nothing in
+   `closeBundle` otherwise, or stopping `npm run dev` overwrites the built
+   pages.
 2. **Each file gets its own `<head>`** (`helpers/seo.ts → seoHead`):
    - `lang`, `<title>`, meta description (summarised to about 160 characters),
      author, `theme-color`
@@ -380,6 +385,23 @@ headline and body fonts.
 - `/assets/*` (fingerprinted): `Cache-Control: public, max-age=31536000, immutable`.
 - Everything else: `public, max-age=300`.
 
+### Compression (pre-compressed at build time)
+
+Cloud Run doesn't compress responses, and Node's `http` server doesn't
+either. So `server/compression.ts` does it at build time instead:
+
+- `precompress(dist)` runs last in the build plugin's `closeBundle`. It
+  writes `.br` (Brotli at maximum quality) and `.gz` (level 9) copies of
+  every text file (`.html .js .css .svg .xml .json .txt`) of 1 KB or more,
+  keeping a copy only when it's smaller. The slowest, smallest settings cost
+  nothing per request.
+- `acceptedEncodings(header)` parses `Accept-Encoding` (handling `q=0` and
+  `*`) and returns the encodings to try, best first: `br`, then `gzip`. For
+  compressible types, the server sends the first copy that exists and sets
+  `Content-Encoding`, `Vary: Accept-Encoding` and `Content-Length`. Browsers
+  that accept neither get the plain file.
+- Result here: the main JS file goes from 292 KB to 81 KB with Brotli.
+
 ---
 
 ## 8. Production server (`server/index.ts`)
@@ -388,8 +410,10 @@ headline and body fonts.
   Node type stripping (Node 24).
 - Serves `dist/`, guarding against path traversal (`normalize` plus a
   "starts with `DIST + sep`" check). A directory resolves to its `index.html`.
-  An unknown path gets `index.html` with a 404. Only GET and HEAD are allowed,
-  and `X-Content-Type-Options: nosniff` is set.
+  An unknown path gets `index.html` with a 404. Only GET and HEAD are allowed.
+  Text files go out pre-compressed (§7).
+- **Security headers on every response** (`server/securityHeaders.ts`; see
+  §8a).
 - **API endpoints are connect-style middlewares**
   `(req, res, next) => …`, chained in front of the static handler. The **same
   middlewares** are mounted on Vite's dev and preview servers through a small
@@ -419,6 +443,52 @@ headline and body fonts.
 
 ---
 
+## 8a. Security headers
+
+`securityHeaders(scriptHashes)` returns the full set. The production server
+sets it on every response, and so do `vite preview` and the a11y scan's
+preview server, so local runs and the scan behave like production:
+
+- **Content-Security-Policy**, one directive per resource type:
+  - `default-src 'self'`
+  - `script-src 'self' 'report-sample' <script origins> <inline-script hashes>`.
+    Never `unsafe-inline` for scripts.
+  - `style-src 'self' 'unsafe-inline'`, because React style props and small
+    inline `<style>` blocks are low-risk
+  - `img-src 'self' data: blob: …` and `font-src 'self' data:` (Vite inlines
+    small font files into the CSS as `data:` URLs)
+  - `media-src`, `frame-src` and `connect-src`, each listing only the outside
+    origins actually used
+  - `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
+    `frame-ancestors 'none'`
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains`. Browsers
+  ignore it over plain http, so it's safe locally.
+- `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`, not `no-referrer`,
+  because YouTube embeds need the origin
+- `Permissions-Policy` turns off everything unused (camera, microphone,
+  payment, usb) and limits geolocation to `self` if it's used
+- `Cross-Origin-Opener-Policy: same-origin`
+
+**Inline scripts are allowed by hash.** The build plugin runs
+`inlineScriptHashes(html)` over every generated page and writes the union to
+`dist/csp.json`, which the server reads at startup. Pages differ by language,
+so there's one hash per variant. Two traps:
+- Hash after converting CRLF and lone CR to LF, as the browser's HTML parser
+  does. A Windows checkout has CRLF, so a raw hash won't match.
+- Skip `<script src>` and data blocks (`type="application/ld+json"`): they
+  aren't inline code.
+
+**The a11y scan catches policy breakage.** An init script listens for
+`securitypolicyviolation` in the top frame only (not third-party iframes) and
+logs the blocked URI, directive, source location and sample. Each one counts
+as a page error and fails CI. Taking an inventory of outside origins first
+(grep `src/` for `https://` URLs) plus anything generated in the
+browser (`data:`, `blob:`) gets the policy nearly right the first time. The
+scan finds the rest.
+
+---
+
 ## 9. Error reporting (no third-party service)
 
 - **Browser:** `helpers/errorReporting.ts` installs `error` and
@@ -435,12 +505,14 @@ headline and body fonts.
 
 ## 10. Accessibility
 
-- `scripts/axe.mjs` starts `vite preview` on a random port and opens
+- `scripts/axe.mjs` (run as `node --experimental-strip-types`, so it can
+  import the `.ts` security headers) starts `vite preview` on a random port
+  with the production headers and opens
   Chromium through Playwright. It visits every page in **every language ×
   every mode × desktop and phone viewports**, with reduced motion on, and runs
   axe with the `wcag2a/aa`, `wcag21a/aa`, `wcag22aa` and `best-practice` tags.
-  It de-duplicates violations, also collects page errors, and exits 1 if
-  there are any. Third-party iframes are excluded.
+  It de-duplicates violations, also collects page errors and CSP violations
+  (§8a), and exits 1 if there are any. Third-party iframes are excluded.
 - Inactive pages get `aria-hidden` and `inert`.
 - There's one `<h1>` (the site title), with `<h2>` for each page.
 - Status regions use `role="status"`, and spinners have a translated
@@ -572,8 +644,10 @@ CMD ["node", "server/index.ts"]
    `noscript.ts`, `html.ts`), `site.ts` (`SITE_URL` and author), and the
    build plugin in `vite.config.ts` (per-page HTML, preloads, sitemap).
    Add `public/robots.txt`, `favicon.svg` and `og-image.jpg` (1200×630).
-8. Add the server: `server/index.ts`, `server/http.ts` and
-   `server/clientLog.ts`, plus the dev/preview API plugin.
+8. Add the server: `server/index.ts`, `server/http.ts`,
+   `server/clientLog.ts`, `server/compression.ts` and
+   `server/securityHeaders.ts`, plus the dev/preview API plugin. Wire
+   `csp.json` and `precompress` into the end of `closeBundle` (build only).
 9. Add `scripts/axe.mjs`, with `PAGE_COUNT` and the modes adjusted.
 10. Add the `Dockerfile`, `.dockerignore` and `.env.example`, the workflow,
     and `docs/deploy.md`. Do the cloud setup in that file, then push to

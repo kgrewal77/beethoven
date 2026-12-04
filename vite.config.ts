@@ -4,8 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { clientLog } from './server/clientLog.ts'
+import { precompress } from './server/compression.ts'
 import { concertsApi } from './server/concertsApi.ts'
 import { placesApi } from './server/placesApi.ts'
+import { CSP_FILE, inlineScriptHashes, readScriptHashes, securityHeaders } from './server/securityHeaders.ts'
 import { mergeContent } from './src/helpers/merge.ts'
 import { noscriptBody, noscriptStyles } from './src/helpers/noscript.ts'
 import { pageBody, type PageCopy } from './src/helpers/prerender.ts'
@@ -30,6 +32,12 @@ const apiPlugin = (): Plugin => ({
     server.middlewares.use(concertsApi())
   },
   configurePreviewServer: (server) => {
+    // Production's security headers, so a preview behaves like the live site.
+    const headers = Object.entries(securityHeaders(readScriptHashes(resolve(server.config.root, server.config.build.outDir))))
+    server.middlewares.use((_req, res, next) => {
+      for (const [name, value] of headers) res.setHeader(name, value)
+      next()
+    })
     server.middlewares.use(clientLog())
     server.middlewares.use(placesApi())
     server.middlewares.use(concertsApi())
@@ -119,10 +127,12 @@ const pagesPlugin = (): Plugin => {
   // Output path (e.g. "de/sinfonie/5/index.html") → HTML.
   const pages = new Map<string, string>()
   let outDir = 'dist'
+  let building = false
   return {
     name: 'language-pages',
     configResolved: (config) => {
       outDir = resolve(config.root, config.build.outDir)
+      building = config.command === 'build'
     },
     transformIndexHtml: {
       // After Vite adds the built scripts and styles, so every language's
@@ -140,13 +150,21 @@ const pagesPlugin = (): Plugin => {
       },
     },
     closeBundle: () => {
-      if (!pages.size || !existsSync(outDir)) return
+      // The dev server also calls closeBundle when it stops, with dev HTML in
+      // `pages`: only a real build may write dist/.
+      if (!building || !pages.size || !existsSync(outDir)) return
       for (const [file, html] of pages) {
         if (file === 'index.html') continue
         mkdirSync(join(outDir, file, '..'), { recursive: true })
         writeFileSync(join(outDir, file), html)
       }
       writeFileSync(join(outDir, 'sitemap.xml'), sitemap(LANGUAGES, SLUGS))
+      // Hashes of every page's inline scripts, for the server's
+      // Content-Security-Policy (they differ by language: the title).
+      const hashes = new Set([...pages.values()].flatMap(inlineScriptHashes))
+      writeFileSync(join(outDir, CSP_FILE), JSON.stringify([...hashes].sort()))
+      // Last, once every file is written: .br and .gz copies for the server.
+      precompress(outDir)
     },
   }
 }

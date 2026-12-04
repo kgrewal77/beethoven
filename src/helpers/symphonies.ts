@@ -1,6 +1,7 @@
 import type { Track } from "../views/dark/AudioPlayer.tsx";
 import { content, format } from "./content.ts";
 import { archive, B9, media, notesUrl } from "./media.ts";
+import { buildMovements } from "./movements.ts";
 
 export type Symphony = {
   number: number;
@@ -18,6 +19,8 @@ export type Symphony = {
   audio?: string | string[];
   /** Credits for the recording in `audio`, as listed on its archive.org item. */
   recording?: Recording;
+  /** Movement names, in order (copy). Their start times are in media.ts. */
+  movements?: string[];
 };
 
 export type Recording = {
@@ -96,6 +99,9 @@ export const tracks: Track[] = [
             title: symphonyTitle(s),
             numeral: s.numeral,
             artist: recordingArtist(s),
+            movements: buildMovements(media[s.number - 1].movements, s.movements, (numeral, name) =>
+              format(copy.movement, { numeral, name }),
+            ),
           },
         ]
       : [],

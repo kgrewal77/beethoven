@@ -93,12 +93,29 @@
   font-size: 0.9rem;
 }
 
+.progressWrap {
+  position: relative;
+  display: flex;
+}
+
 .progress {
   width: 100%;
   margin: 0;
   height: 4px;
   cursor: pointer;
   accent-color: #f5f5f5;
+}
+
+/* Movement starts: thin marks across the seek bar (not clickable). */
+.movementTick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  background: rgba(245, 245, 245, 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .playButton {

@@ -1,12 +1,16 @@
 // Production server (Cloud Run): serves the built site from dist/ and the
 // /api/concerts, /api/places and /api/log endpoints. Runs directly as TypeScript (Node type stripping).
+// Text files go out pre-compressed (Brotli or gzip, written by the build),
+// and every response carries the security headers.
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { clientLog } from "./clientLog.ts";
+import { acceptedEncodings, COMPRESSIBLE, SUFFIX } from "./compression.ts";
 import { concertsApi } from "./concertsApi.ts";
 import { placesApi } from "./placesApi.ts";
+import { readScriptHashes, securityHeaders } from "./securityHeaders.ts";
 
 const PORT = Number(process.env.PORT) || 8080;
 const DIST = resolve(import.meta.dirname, "../dist");
@@ -27,6 +31,24 @@ const TYPES: Record<string, string> = {
   ".json": "application/json",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
+};
+
+const scriptHashes = readScriptHashes(DIST);
+if (!scriptHashes.length) console.warn("No inline-script hashes in dist/: run the build first");
+const SECURITY_HEADERS = Object.entries(securityHeaders(scriptHashes));
+
+/** The file to send for `file`: its .br or .gz copy if the browser takes one. */
+const encodedVariant = async (file: string, acceptEncoding: string | undefined) => {
+  if (!COMPRESSIBLE.has(extname(file))) return { path: file, encoding: undefined };
+  for (const encoding of acceptedEncodings(acceptEncoding)) {
+    const path = file + SUFFIX[encoding];
+    try {
+      if ((await stat(path)).isFile()) return { path, encoding };
+    } catch {
+      // no copy in this encoding (small file, or not built with it)
+    }
+  }
+  return { path: file, encoding: undefined };
 };
 
 const api = concertsApi();
@@ -51,6 +73,7 @@ const findFile = async (pathname: string) => {
 };
 
 const server = createServer((req, res) => {
+  for (const [name, value] of SECURITY_HEADERS) res.setHeader(name, value);
   const serveFile = async () => {
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.writeHead(405).end();
@@ -78,12 +101,15 @@ const server = createServer((req, res) => {
         ? "public, max-age=31536000, immutable"
         : "public, max-age=300",
     );
-    res.setHeader("X-Content-Type-Options", "nosniff");
+    const sent = await encodedVariant(file, req.headers["accept-encoding"]);
+    if (COMPRESSIBLE.has(extname(file))) res.setHeader("Vary", "Accept-Encoding");
+    if (sent.encoding) res.setHeader("Content-Encoding", sent.encoding);
+    res.setHeader("Content-Length", (await stat(sent.path)).size);
     if (req.method === "HEAD") {
       res.end();
       return;
     }
-    createReadStream(file)
+    createReadStream(sent.path)
       .on("error", () => res.destroy())
       .pipe(res);
   };

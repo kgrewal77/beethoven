@@ -28,13 +28,24 @@ const B8 = "beethoven-o-symphony-n-8-herbert-von-karajan";
 export const B9 =
   "30220921-beethoven-symphony-no.-9-in-d-minor-op.-125-herbert-von-karajan";
 
-export type SymphonyMedia = { numeral: string; audio: string | string[]; source: string };
+export type SymphonyMedia = {
+  numeral: string;
+  audio: string | string[];
+  source: string;
+  /**
+   * Where each movement starts in this recording: "m:ss" (or "h:mm:ss"),
+   * counted along the whole track (all parts joined), first one "0:00". Names
+   * are copy (symphonies.json items.<n>.movements), one per start.
+   */
+  movements?: string[];
+};
 
 export const media: SymphonyMedia[] = [
   {
     numeral: "I",
     audio: archive(B1, "Beethoven - Symphony no. 1 in C major, Op. 21 (Herbert von Karajan).mp3"),
     source: details(B1),
+    movements: ["0:00", "9:35", "15:21", "19:18"],
   },
   {
     numeral: "II",

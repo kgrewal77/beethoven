@@ -50,7 +50,10 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "volumeFor": "Volume for {title}",
-    "seek": "Seek"
+    "seek": "Seek",
+    "seekPosition": "{time} of {total}",
+    "seekPositionMovement": "{time} of {total}, {movement}",
+    "titleWithMovement": "{title} · {movement}"
   },
   "noscript": {
     "intro": "This site works best with JavaScript turned on. Without it, here are the nine symphonies to listen to.",

@@ -11,6 +11,7 @@ import { numeralArtwork, numeralArtworkNow } from "../../helpers/mediaArtwork.ts
 import { numeralIcon, setFavicon } from "../../helpers/favicon.ts";
 import { content, format } from "../../helpers/content.ts";
 import { afterLoadIdle } from "../../helpers/idle.ts";
+import { movementAt, type Movement } from "../../helpers/movements.ts";
 
 const copy = content.common.player;
 
@@ -29,6 +30,8 @@ export type Track = {
   artist?: string;
   /** For the media controls' artwork: the symphony numeral drawn on ink. */
   numeral?: string;
+  /** Marked on the seek bar; the current one joins the title. */
+  movements?: Movement[];
 };
 
 const partsOf = (track: Track) =>
@@ -451,6 +454,9 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         ? Math.max(fileLength - clipOf(currentTrack), 0)
         : 0;
 
+    const movement = movementAt(currentTrack?.movements, currentTime);
+    const position = { time: formatTime(currentTime), total: formatTime(totalDuration) };
+
     const trackVolume = currentTrack
       ? (volumes[currentTrack.id] ?? DEFAULT_VOLUME)
       : DEFAULT_VOLUME;
@@ -804,7 +810,13 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
               </svg>
             </button>
 
-            <ScrollingTitle text={currentTrack.title} />
+            <ScrollingTitle
+              text={
+                movement
+                  ? format(copy.titleWithMovement, { title: currentTrack.title, movement: movement.label })
+                  : currentTrack.title
+              }
+            />
 
             <span className={styles.time}>
               {formatTime(currentTime)} / {formatTime(totalDuration)}
@@ -834,16 +846,33 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
             )}
           </div>
 
-          <input
-            type="range"
-            className={styles.progress}
-            min={0}
-            max={totalDuration || 0}
-            step={0.1}
-            value={currentTime}
-            onChange={handleSeek}
-            aria-label={copy.seek}
-          />
+          <div className={styles.progressWrap}>
+            <input
+              type="range"
+              className={styles.progress}
+              min={0}
+              max={totalDuration || 0}
+              step={0.1}
+              value={currentTime}
+              onChange={handleSeek}
+              aria-label={copy.seek}
+              aria-valuetext={
+                movement
+                  ? format(copy.seekPositionMovement, { ...position, movement: movement.label })
+                  : format(copy.seekPosition, position)
+              }
+            />
+            {/* Where each movement after the first begins. */}
+            {totalDuration > 0 &&
+              currentTrack.movements?.slice(1).map((m) => (
+                <span
+                  key={m.start}
+                  aria-hidden
+                  className={styles.movementTick}
+                  style={{ left: `${(m.start / totalDuration) * 100}%` }}
+                />
+              ))}
+          </div>
 
           <audio
             ref={audioRef}

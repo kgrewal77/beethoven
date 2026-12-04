@@ -50,7 +50,9 @@
     "mute": "Stumm",
     "unmute": "Ton an",
     "volumeFor": "Lautstärke für {title}",
-    "seek": "Spulen"
+    "seek": "Spulen",
+    "seekPosition": "{time} von {total}",
+    "seekPositionMovement": "{time} von {total}, {movement}"
   },
   "noscript": {
     "intro": "Diese Seite funktioniert am besten mit aktiviertem JavaScript. Ohne JavaScript findest du hier die neun Sinfonien zum Anhören.",
