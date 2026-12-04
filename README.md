@@ -37,7 +37,7 @@ scripts/        axe accessibility check
 
 **Content:** every visible string lives in `src/content/<language>/*.json`, split by area (common, symphonies, concerts, programme, stream, chat). English defines the shape; another language only needs the keys it translates, and anything missing falls back to English. A test checks every language matches English's shape.
 
-**Addresses:** every page has its own URL, in each language (`/symphony/5`, `/concerts`, `/bio`; `/de/sinfonie/5`, `/de/konzerte`, `/de/vita`). The build writes one HTML file per address with its own title, description, canonical and language links, plus a sitemap; the address bar follows the deck as you browse.
+**Addresses:** every page has its own URL, in each language (`/symphony/5`, `/concerts`, `/bio`; `/de/sinfonie/5`, `/de/konzerte`, `/de/vita`). The build writes one HTML file per address with its own title, description, canonical and language links, plus a sitemap, and a plain styled version of the page's text so crawlers that don't run JavaScript can read it (the app replaces it on start). The address bar follows the deck as you browse.
 
 **Music:** the player streams from the Internet Archive, crossfades between tracks as you change page, and saves each track's position and volume in your browser. It also feeds your phone's lock screen and media controls.
 

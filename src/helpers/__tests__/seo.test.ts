@@ -13,6 +13,7 @@ import {
   summarize,
   type SlugsByLanguage,
 } from "../seo.ts";
+import { escapeHtml } from "../html.ts";
 import { SITE_URL } from "../site.ts";
 
 const copy = { common, programme, symphonies };
@@ -65,8 +66,8 @@ describe("pageMeta", () => {
 describe("seoHead", () => {
   it("describes the page from its copy", () => {
     const meta = pageMeta(5, copy);
-    expect(head(5)).toContain(`<meta name="description" content="${meta.description}" />`);
-    expect(head(5)).toContain(`<meta property="og:title" content="${meta.title}" />`);
+    expect(head(5)).toContain(`<meta name="description" content="${escapeHtml(meta.description)}" />`);
+    expect(head(5)).toContain(`<meta property="og:title" content="${escapeHtml(meta.title)}" />`);
   });
 
   it("points to itself as canonical and links the same page in every language", () => {

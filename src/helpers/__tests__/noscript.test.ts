@@ -8,9 +8,9 @@ const html = noscriptBody({ common, symphonies });
 
 describe("noscriptBody", () => {
   it("lists all nine symphonies, titled like the app", () => {
-    expect(html.match(/<h2>/g)).toHaveLength(9);
-    expect(html).toContain("<h2>Symphony No. 1</h2>");
-    expect(html).toContain("<h2>Symphony No. 3 “Eroica”</h2>");
+    expect(html.match(/<h3>/g)).toHaveLength(9);
+    expect(html).toContain("<h3>Symphony No. 1</h3>");
+    expect(html).toContain("<h3>Symphony No. 3 “Eroica”</h3>");
   });
 
   it("gives every recording a player that downloads nothing until played", () => {

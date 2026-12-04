@@ -8,6 +8,7 @@ import { concertsApi } from './server/concertsApi.ts'
 import { placesApi } from './server/placesApi.ts'
 import { mergeContent } from './src/helpers/merge.ts'
 import { noscriptBody, noscriptStyles } from './src/helpers/noscript.ts'
+import { pageBody, type PageCopy } from './src/helpers/prerender.ts'
 import { pathFor, type RouteSlugs } from './src/helpers/routes.ts'
 import {
   allPages,
@@ -15,7 +16,6 @@ import {
   pageMeta,
   seoHead,
   sitemap,
-  type SeoCopy,
   type SlugsByLanguage,
 } from './src/helpers/seo.ts'
 
@@ -51,18 +51,16 @@ const readCopy = (lang: string, namespace: string): unknown => {
 }
 
 /** A language's copy, English filling anything not translated. */
-const copyFor = (lang: string): SeoCopy => {
-  const english = {
-    common: readCopy(DEFAULT_LANGUAGE, 'common'),
-    programme: readCopy(DEFAULT_LANGUAGE, 'programme'),
-    symphonies: readCopy(DEFAULT_LANGUAGE, 'symphonies'),
-  } as SeoCopy
+const NAMESPACES = ['common', 'concerts', 'programme', 'symphonies'] as const
+
+const copyFor = (lang: string): PageCopy => {
+  const english = Object.fromEntries(
+    NAMESPACES.map((ns) => [ns, readCopy(DEFAULT_LANGUAGE, ns)]),
+  ) as PageCopy
   if (lang === DEFAULT_LANGUAGE) return english
-  return {
-    common: mergeContent(english.common, readCopy(lang, 'common')),
-    programme: mergeContent(english.programme, readCopy(lang, 'programme')),
-    symphonies: mergeContent(english.symphonies, readCopy(lang, 'symphonies')),
-  }
+  return Object.fromEntries(
+    NAMESPACES.map((ns) => [ns, mergeContent(english[ns], readCopy(lang, ns))]),
+  ) as PageCopy
 }
 
 const SLUGS: SlugsByLanguage = Object.fromEntries(
@@ -87,10 +85,12 @@ const localize = (html: string, lang: string, page: number, preloads: string) =>
     <noscript>${noscriptStyles}</noscript>
   </head>`,
     )
+    // The page's text, for crawlers and before the app starts (which
+    // replaces it); then, without JavaScript, the nine symphonies to play.
     .replace(
       '<div id="root"></div>',
-      `<noscript>${noscriptBody(copy)}</noscript>
-    <div id="root"></div>`,
+      `<div id="root">${pageBody(page, lang, SLUGS[lang], copy)}</div>
+    <noscript>${noscriptBody(copy)}</noscript>`,
     )
 }
 

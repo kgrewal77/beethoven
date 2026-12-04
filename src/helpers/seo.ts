@@ -4,6 +4,7 @@
 import type common from "../content/en/common.json";
 import type programme from "../content/en/programme.json";
 import type symphonies from "../content/en/symphonies.json";
+import { escapeHtml as attr, fill } from "./html.ts";
 import { media } from "./media.ts";
 import { DEFAULT_LANGUAGE, pathFor, ROUTE_PAGE_COUNT, SYMPHONY_COUNT, type RouteSlugs } from "./routes.ts";
 import { AUTHOR, GITHUB_URL, LINKEDIN_URL, SITE_URL } from "./site.ts";
@@ -27,12 +28,6 @@ export const pageUrl = (page: number, lang: string, slugs: SlugsByLanguage) =>
 // Open Graph wants a territory too.
 const OG_LOCALES: Record<string, string> = { en: "en_US", de: "de_DE" };
 const ogLocale = (lang: string) => OG_LOCALES[lang] ?? lang;
-
-const attr = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => `&${{ "&": "amp", "<": "lt", ">": "gt", '"': "quot" }[c]};`);
-
-const fill = (template: string, vars: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 
 /** "Symphony No. 3 “Eroica”", as the app titles it. */
 export const symphonyName = (copy: SeoCopy["symphonies"], number: number) => {
