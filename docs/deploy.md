@@ -1,8 +1,8 @@
 # Deploying to Google Cloud Run
 
-Every push to `main` runs `.github/workflows/deploy.yml`: lint, build, then
-build a container and deploy it to Cloud Run. There are no stored secrets
-anywhere:
+Every push to `main` runs `.github/workflows/deploy.yml`: lint, test, build and
+an axe accessibility check, then build a container and deploy it to Cloud Run.
+There are no stored secrets anywhere:
 
 - **GitHub → Google Cloud:** GitHub's OIDC token is exchanged for short-lived
   Google credentials (Google workload identity federation).

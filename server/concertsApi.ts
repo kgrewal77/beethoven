@@ -2,12 +2,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClaudeClient } from "./claudeClient.ts";
 import { clientIp, hourlyLimit, send } from "./http.ts";
-import {
-  searchConcerts,
-  UnknownPlaceError,
-  type FoundConcert,
-  type Place,
-} from "./concertSearch.ts";
+import { searchConcerts, type FoundConcert, type Place } from "./concertSearch.ts";
+import { GeocodeUnavailableError, lookupPlace } from "./geocode.ts";
 
 export type ConcertsResponse = {
   source: "ai";
@@ -19,19 +15,28 @@ export type ConcertsResponse = {
 const CACHE_MS = 24 * 60 * 60 * 1000;
 // Uncached (billed) searches allowed per visitor IP per hour.
 const SEARCHES_PER_HOUR = 10;
+// Place lookups (free, but a third party's service) per visitor IP per hour.
+const LOOKUPS_PER_HOUR = 60;
 
 // In-memory: correct as long as one server instance runs (Cloud Run is
 // deployed with --max-instances 1). Use a shared store to scale out.
-// unknown: the place wasn't recognised (cached too, so repeats aren't billed).
-const cache = new Map<
-  string,
-  { at: number; concerts: FoundConcert[]; unknown?: boolean }
->();
+// Concerts, by the verified place's label.
+const cache = new Map<string, { at: number; concerts: FoundConcert[] }>();
 const inflight = new Map<string, Promise<FoundConcert[]>>();
-const allow = hourlyLimit(SEARCHES_PER_HOUR);
+// Place lookups, by what was typed. null: no such place.
+const places = new Map<string, { at: number; place: Place | null }>();
+const allowSearch = hourlyLimit(SEARCHES_PER_HOUR);
+const allowLookup = hourlyLimit(LOOKUPS_PER_HOUR);
 
+// Letters, spaces, . ' - and commas ("Springfield, Illinois").
 const clean = (v: string | null, max: number) =>
-  v?.replace(/[^\p{L}\p{M}\s.'-]/gu, "").trim().slice(0, max) || undefined;
+  v?.replace(/[^\p{L}\p{M}\s.,'-]/gu, "").trim().slice(0, max) || undefined;
+
+const labelOf = (place: Place) =>
+  [place.city, place.region, place.country].filter(Boolean).join(", ");
+
+const rateLimited = (res: ServerResponse) =>
+  send(res, 429, { code: "rate_limited", error: "Too many searches — try again later." });
 
 const unknownPlace = (res: ServerResponse, city: string) =>
   send(res, 422, {
@@ -65,35 +70,44 @@ export const concertsApi = () => {
       return send(res, 400, { code: "city_required", error: "Please enter a city name." });
     }
 
-    const label = [place.city, place.region, place.country].filter(Boolean).join(", ");
+    // 1. Is it a real place? A free lookup, so typos and gibberish never
+    //    reach the (billed) search.
+    const typed = labelOf(place).toLowerCase();
+    let known = places.get(typed);
+    if (!known || Date.now() - known.at >= CACHE_MS) {
+      if (!allowLookup(clientIp(req))) return rateLimited(res);
+      try {
+        known = { at: Date.now(), place: (await lookupPlace(place)) ?? null };
+        places.set(typed, known);
+      } catch (error) {
+        if (!(error instanceof GeocodeUnavailableError)) throw error;
+        // Lookup service down: search for the place as typed, unverified.
+        console.warn("[concerts] place lookup unavailable:", error.message);
+        known = { at: Date.now(), place };
+      }
+    }
+    if (!known.place) return unknownPlace(res, place.city);
+    const found = known.place;
+
+    // 2. Concerts near it, cached by the verified place, so "denver" and
+    //    "Denver, Colorado" share one search.
+    const label = labelOf(found);
     const key = label.toLowerCase();
 
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) {
-      if (hit.unknown) return unknownPlace(res, place.city);
       return send(res, 200, {
         source: "ai", place: label, cached: true, concerts: hit.concerts,
       } satisfies ConcertsResponse);
     }
 
     if (!inflight.has(key)) {
-      if (!allow(clientIp(req))) {
-        return send(res, 429, {
-          code: "rate_limited",
-          error: "Too many searches — try again later.",
-        });
-      }
+      if (!allowSearch(clientIp(req))) return rateLimited(res);
       client ??= createClaudeClient();
-      const job = searchConcerts(client, place)
+      const job = searchConcerts(client, found)
         .then((concerts) => {
           cache.set(key, { at: Date.now(), concerts });
           return concerts;
-        })
-        .catch((error) => {
-          if (error instanceof UnknownPlaceError) {
-            cache.set(key, { at: Date.now(), concerts: [], unknown: true });
-          }
-          throw error;
         })
         .finally(() => inflight.delete(key));
       inflight.set(key, job);
@@ -105,7 +119,6 @@ export const concertsApi = () => {
         source: "ai", place: label, cached: false, concerts,
       } satisfies ConcertsResponse);
     } catch (error) {
-      if (error instanceof UnknownPlaceError) return unknownPlace(res, place.city);
       // Any 5xx (including the spend limit being hit) makes the browser
       // show pre-filled searches on other sites instead.
       if (error instanceof Anthropic.RateLimitError) {

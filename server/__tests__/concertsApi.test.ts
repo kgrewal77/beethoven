@@ -9,13 +9,19 @@ vi.mock("../concertSearch.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../concertSearch.ts")>()),
   searchConcerts: vi.fn(),
 }));
+// Place lookups: by default every place exists, as typed (country US).
+vi.mock("../geocode.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../geocode.ts")>()),
+  lookupPlace: vi.fn(),
+}));
 
 type Reply = { status: number; body: { error?: string; [key: string]: unknown } };
 type Handler = ReturnType<typeof import("../concertsApi.ts").concertsApi>;
 
 let handler: Handler;
 let search: Mock;
-let UnknownPlaceError: typeof import("../concertSearch.ts").UnknownPlaceError;
+let lookup: Mock;
+let GeocodeUnavailableError: typeof import("../geocode.ts").GeocodeUnavailableError;
 
 // The API keeps its cache and rate limits in module state: fresh per test.
 beforeEach(async () => {
@@ -23,7 +29,10 @@ beforeEach(async () => {
   const api = await import("../concertsApi.ts");
   const mocked = await import("../concertSearch.ts");
   search = mocked.searchConcerts as unknown as Mock;
-  UnknownPlaceError = mocked.UnknownPlaceError;
+  const geocode = await import("../geocode.ts");
+  lookup = geocode.lookupPlace as unknown as Mock;
+  lookup.mockImplementation(async (p) => ({ ...p, country: p.country ?? "US" }));
+  GeocodeUnavailableError = geocode.GeocodeUnavailableError;
   handler = api.concertsApi();
 });
 
@@ -80,7 +89,28 @@ describe("GET /api/concerts", () => {
   it("drops a country that isn't a 2-letter code", async () => {
     search.mockResolvedValue([]);
     await call("/api/concerts?city=Denver&country=USA");
-    expect(search.mock.calls[0][1].country).toBeUndefined();
+    expect(lookup.mock.calls[0][0].country).toBeUndefined();
+  });
+
+  it("searches the place the lookup found, and shares results between spellings", async () => {
+    const denver = { city: "Denver", region: "Colorado", country: "US", timezone: "America/Denver" };
+    lookup.mockResolvedValue(denver);
+    search.mockResolvedValue([concert]);
+    const first = await call("/api/concerts?city=denver");
+    expect(first.body.place).toBe("Denver, Colorado, US");
+    expect(search.mock.calls[0][1]).toEqual(denver);
+    const other = await call("/api/concerts?city=Denver, CO");
+    expect(other.body.cached).toBe(true);
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it("still searches, unverified, if the lookup service is down", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    lookup.mockRejectedValue(new GeocodeUnavailableError("HTTP 500"));
+    search.mockResolvedValue([concert]);
+    const reply = await call("/api/concerts?city=Denver&region=Colorado");
+    expect(reply.status).toBe(200);
+    expect(search.mock.calls[0][1]).toEqual({ city: "Denver", region: "Colorado" });
   });
 
   it("serves repeat searches from the cache, ignoring case", async () => {
@@ -102,15 +132,24 @@ describe("GET /api/concerts", () => {
     expect(search).toHaveBeenCalledTimes(1);
   });
 
-  it("explains an unrecognised city, and caches that answer", async () => {
-    search.mockRejectedValue(new UnknownPlaceError("Asdfgh"));
+  it("explains an unrecognised city without spending a search, and caches that answer", async () => {
+    lookup.mockResolvedValue(undefined);
     const first = await call("/api/concerts?city=Asdfgh");
     expect(first.status).toBe(422);
     expect(first.body.code).toBe("unknown_city");
     expect(first.body.error).toContain('"Asdfgh"');
     const again = await call("/api/concerts?city=asdfgh");
     expect(again.status).toBe(422);
-    expect(search).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("limits place lookups per visitor per hour", async () => {
+    lookup.mockResolvedValue(undefined);
+    for (let i = 0; i < 60; i++) await call(`/api/concerts?city=Nowhere${"x".repeat(i + 1)}`);
+    const limited = await call("/api/concerts?city=Elsewhere");
+    expect(limited.status).toBe(429);
+    expect(limited.body.code).toBe("rate_limited");
   });
 
   it("limits uncached searches per visitor per hour", async () => {

@@ -37,6 +37,10 @@
     "volumeFor": "Lautstärke für {title}",
     "seek": "Spulen"
   },
+  "noscript": {
+    "intro": "Diese Seite funktioniert am besten mit aktiviertem JavaScript. Ohne JavaScript findest du hier die neun Sinfonien zum Anhören.",
+    "part": "Teil {n}"
+  },
   "error": {
     "title": "Ein falscher Ton",
     "body": "Auf dieser Seite ist etwas schiefgelaufen. Der Fehler wurde gemeldet, und Neuladen hilft meistens.",

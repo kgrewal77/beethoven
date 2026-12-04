@@ -1,11 +1,12 @@
 // Production server (Cloud Run): serves the built site from dist/ and the
-// /api/concerts and /api/log endpoints. Runs directly as TypeScript (Node type stripping).
+// /api/concerts, /api/places and /api/log endpoints. Runs directly as TypeScript (Node type stripping).
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { clientLog } from "./clientLog.ts";
 import { concertsApi } from "./concertsApi.ts";
+import { placesApi } from "./placesApi.ts";
 
 const PORT = Number(process.env.PORT) || 8080;
 const DIST = resolve(import.meta.dirname, "../dist");
@@ -29,6 +30,7 @@ const TYPES: Record<string, string> = {
 
 const api = concertsApi();
 const log = clientLog();
+const places = placesApi();
 
 /** Resolves a URL path to a file inside dist/, or undefined. */
 const findFile = async (pathname: string) => {
@@ -80,7 +82,7 @@ const server = createServer((req, res) => {
       .on("error", () => res.destroy())
       .pipe(res);
   };
-  log(req, res, () => api(req, res, serveFile));
+  log(req, res, () => places(req, res, () => api(req, res, serveFile)));
 });
 
 server.listen(PORT, () => console.log(`Listening on :${PORT}`));

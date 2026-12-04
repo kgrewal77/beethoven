@@ -9,6 +9,8 @@ import {
   type ConcertResults,
   type Place,
 } from "../../helpers/concerts.ts";
+import { placeText } from "../../helpers/places.ts";
+import CityCombobox from "./CityCombobox.tsx";
 
 const copy = content.concerts;
 
@@ -44,12 +46,16 @@ const errorText = (error: unknown, city: string) => {
   return format(errors[code] ?? errors.failed, { city });
 };
 
-const LAST_CITY_KEY = "concerts:lastCity";
+// Searches aren't remembered between visits. Earlier versions saved the last
+// city here: clear it so it doesn't linger in visitors' browsers.
+try {
+  localStorage.removeItem("concerts:lastCity");
+} catch {
+  // storage blocked: nothing saved anyway
+}
 
 const Concerts = () => {
-  const [cityInput, setCityInput] = useState(
-    () => localStorage.getItem(LAST_CITY_KEY) ?? "",
-  );
+  const [cityInput, setCityInput] = useState("");
   const [results, setResults] = useState<ConcertResults>();
   const [status, setStatus] = useState<"idle" | "locating" | "searching">(
     "idle",
@@ -58,6 +64,25 @@ const Concerts = () => {
   const [filter, setFilter] = useState<Filter>("all");
   // Set when the search service is down: offer searches on other sites.
   const [unavailable, setUnavailable] = useState<Place>();
+  // The city box's suggestions, and the text they were found for.
+  const [suggested, setSuggested] = useState<{ places: Place[]; text: string }>({
+    places: [],
+    text: "",
+  });
+
+  // The controls are disabled while busy, which drops keyboard focus: hand it
+  // back to whatever had it (city box or button) once the task ends.
+  const keepingFocus = async (task: () => Promise<void>) => {
+    const hadFocus = document.activeElement as HTMLElement | null;
+    try {
+      await task();
+    } finally {
+      requestAnimationFrame(() => {
+        const lost = !document.activeElement || document.activeElement === document.body;
+        if (lost && hadFocus?.isConnected) hadFocus.focus();
+      });
+    }
+  };
 
   const run = async (place: Place) => {
     setError(undefined);
@@ -65,7 +90,6 @@ const Concerts = () => {
     setStatus("searching");
     try {
       setResults(await searchConcerts(place));
-      localStorage.setItem(LAST_CITY_KEY, place.city);
     } catch (e) {
       if (e instanceof SearchUnavailableError) {
         setResults(undefined);
@@ -80,24 +104,31 @@ const Concerts = () => {
     }
   };
 
+  // Search (button or Enter) takes the top suggestion for what's typed, so
+  // "springf" searches Springfield, Missouri. Without suggestions for the
+  // current text (not loaded yet, or none), the server works out the place.
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const city = cityInput.trim();
-    if (city && status === "idle") run({ city });
+    if (!city || status !== "idle") return;
+    const top = suggested.text === cityInput ? suggested.places[0] : undefined;
+    if (top) setCityInput(placeText(top));
+    keepingFocus(() => run(top ?? { city }));
   };
 
-  const onLocate = async () => {
-    setError(undefined);
-    setStatus("locating");
-    try {
-      const place = await locateCity();
-      setCityInput(place.city);
-      await run(place);
-    } catch (e) {
-      setError(errorText(e, ""));
-      setStatus("idle");
-    }
-  };
+  const onLocate = () =>
+    keepingFocus(async () => {
+      setError(undefined);
+      setStatus("locating");
+      try {
+        const place = await locateCity();
+        setCityInput(place.city);
+        await run(place);
+      } catch (e) {
+        setError(errorText(e, ""));
+        setStatus("idle");
+      }
+    });
 
   const shown =
     results?.concerts
@@ -137,13 +168,16 @@ const Concerts = () => {
           onSubmit={onSubmit}
           className="mt-8 flex flex-wrap gap-3 font-sans"
         >
-          <input
+          <CityCombobox
             value={cityInput}
-            onChange={(e) => setCityInput(e.target.value)}
-            placeholder={copy.cityPlaceholder}
-            aria-label={copy.cityLabel}
-            maxLength={80}
-            className="min-w-0 flex-1 basis-60 rounded-full border border-parchment/20 bg-transparent px-5 py-2 text-sm text-parchment placeholder:text-parchment/60 focus:border-gold focus:outline-none"
+            onChange={setCityInput}
+            onPick={(place) => {
+              setCityInput(placeText(place));
+              if (status === "idle") keepingFocus(() => run(place));
+            }}
+            onSuggestions={(places, text) => setSuggested({ places, text })}
+            disabled={busy}
+            className="min-w-0 flex-1 basis-60"
           />
           <button
             type="submit"

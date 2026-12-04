@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { searchConcerts, UnknownPlaceError, type FoundConcert } from "../concertSearch.ts";
+import { searchConcerts, type FoundConcert } from "../concertSearch.ts";
 
 const TODAY = "2026-12-03";
 
@@ -21,10 +21,8 @@ const concert = (over: Partial<FoundConcert> = {}): FoundConcert => ({
 
 type Block = Record<string, unknown>;
 const response = (content: Block[], stop_reason = "tool_use") => ({ content, stop_reason });
-const report = (concerts: FoundConcert[], place_found = true) =>
-  response([
-    { type: "tool_use", id: "t1", name: "report_concerts", input: { place_found, concerts } },
-  ]);
+const report = (concerts: FoundConcert[]) =>
+  response([{ type: "tool_use", id: "t1", name: "report_concerts", input: { concerts } }]);
 
 const fakeClient = (...responses: ReturnType<typeof response>[]) => {
   const create = vi.fn();
@@ -73,19 +71,23 @@ describe("searchConcerts", () => {
     });
   });
 
-  it("throws UnknownPlaceError when the place isn't recognised", async () => {
-    const { client } = fakeClient(report([], false));
-    await expect(searchConcerts(client, { city: "Asdfgh" })).rejects.toBeInstanceOf(
-      UnknownPlaceError,
-    );
+  it("doesn't ask the model to verify the place (that's done before, for free)", async () => {
+    const { client, create } = fakeClient(report([]));
+    await searchConcerts(client, { city: "Denver" });
+    const { tools, system } = create.mock.calls[0][0];
+    expect(tools[1].input_schema.required).toEqual(["concerts"]);
+    expect(system).not.toContain("place_found");
   });
 
   it("sends the place as the search location", async () => {
     const { client, create } = fakeClient(report([]));
-    await searchConcerts(client, { city: "Denver", region: "Colorado", country: "US" });
+    await searchConcerts(client, {
+      city: "Denver", region: "Colorado", country: "US", timezone: "America/Denver",
+    });
     const { tools, messages } = create.mock.calls[0][0];
     expect(tools[0].user_location).toEqual({
       type: "approximate", city: "Denver", region: "Colorado", country: "US",
+      timezone: "America/Denver",
     });
     expect(messages[0].content).toContain("Denver, Colorado, US");
   });

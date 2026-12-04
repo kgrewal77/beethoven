@@ -8,10 +8,9 @@ export type Place = {
   region?: string;
   /** 2-letter ISO country code */
   country?: string;
+  /** IANA time zone, when known (helps web search localise results) */
+  timezone?: string;
 };
-
-/** The model couldn't identify the place as a real city or town. */
-export class UnknownPlaceError extends Error {}
 
 export type FoundConcert = {
   title: string;
@@ -44,11 +43,6 @@ const reportTool: Anthropic.Tool = {
   input_schema: {
     type: "object",
     properties: {
-      place_found: {
-        type: "boolean",
-        description:
-          "False if the given place isn't a real city or town you can identify (gibberish, a typo you can't resolve, not a place)",
-      },
       concerts: {
         type: "array",
         items: {
@@ -89,7 +83,7 @@ const reportTool: Anthropic.Tool = {
         },
       },
     },
-    required: ["place_found", "concerts"],
+    required: ["concerts"],
     additionalProperties: false,
   },
 };
@@ -97,8 +91,6 @@ const reportTool: Anthropic.Tool = {
 const SYSTEM = `You find upcoming live concerts that include music by Ludwig van Beethoven.
 
 Search the web, then call report_concerts once with what you found.
-
-If the place isn't a real city or town you can identify, don't search: call report_concerts right away with place_found false and an empty list. Otherwise place_found is true, even when no concerts are found.
 
 Priorities:
 - Free and community events matter most: school and university ensembles, youth orchestras, community and amateur groups, church concerts, library series, charity benefits. Search specifically for these.
@@ -121,6 +113,10 @@ const isFoundConcert = (c: FoundConcert, today: string) =>
   c.date >= today &&
   /^https?:\/\//.test(c.url);
 
+/**
+ * Searches the web for concerts near `place`. The place should already be
+ * verified (see geocode.ts): this spends tokens and search fees.
+ */
 export const searchConcerts = async (
   client: Anthropic,
   place: Place,
@@ -137,6 +133,7 @@ export const searchConcerts = async (
       city: place.city,
       ...(place.region && { region: place.region }),
       ...(place.country && { country: place.country }),
+      ...(place.timezone && { timezone: place.timezone }),
     },
   };
 
@@ -163,11 +160,7 @@ export const searchConcerts = async (
         b.type === "tool_use" && b.name === reportTool.name,
     );
     if (report) {
-      const { place_found, concerts } = report.input as {
-        place_found: boolean;
-        concerts: FoundConcert[];
-      };
-      if (!place_found) throw new UnknownPlaceError(place.city);
+      const { concerts } = report.input as { concerts: FoundConcert[] };
       return concerts.filter((c) => isFoundConcert(c, today)).map(normalize);
     }
 

@@ -37,6 +37,10 @@
     "volumeFor": "Volume for {title}",
     "seek": "Seek"
   },
+  "noscript": {
+    "intro": "This site works best with JavaScript turned on. Without it, here are the nine symphonies to listen to.",
+    "part": "Part {n}"
+  },
   "error": {
     "title": "A wrong note",
     "body": "Something went wrong on this page. It's been reported, and reloading usually fixes it.",

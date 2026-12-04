@@ -17,8 +17,8 @@ A concert hall themed like an art gallery. Flip through Beethoven's nine symphon
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Front end      | React 19, TypeScript, Vite, Tailwind CSS v4                                                                                  |
 | Server         | A small Node server (TypeScript run directly) that serves the built site and `/api/concerts`                                 |
-| Concert search | Claude API with web search, a strict tool schema for results, a daily cache and per-visitor rate limit                       |
-| Hosting        | Google Cloud Run, deployed by GitHub Actions with keyless (OIDC) auth. See [DEPLOY.md](DEPLOY.md)                            |
+| Concert search | City checked first with the free Open-Meteo geocoder (no tokens spent on typos), then the Claude API with web search, a strict tool schema for results, a daily cache and per-visitor rate limits                       |
+| Hosting        | Google Cloud Run, deployed by GitHub Actions with keyless (OIDC) auth. See [docs/deploy.md](docs/deploy.md)                            |
 | Quality        | Vitest unit tests, oxlint, and an axe accessibility scan of every page, mode and language. CI blocks deploys unless all pass |
 
 ```
@@ -50,7 +50,7 @@ npm run build
 npm run a11y      # axe scan of the built site (first run: npx playwright install chromium)
 ```
 
-Concert search needs Claude API credentials in `.env.local` (see [DEPLOY.md](DEPLOY.md)). The rest of the site works without them.
+Concert search needs Claude API credentials in `.env.local` (see [docs/deploy.md](docs/deploy.md)). The rest of the site works without them.
 
 ## Easter eggs
 

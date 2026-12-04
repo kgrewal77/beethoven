@@ -4,6 +4,8 @@
   "intro": "Discover performances of Beethoven's work in your city. Experiencing live orchestra and supporting local artists never goes out of style.",
   "cityPlaceholder": "Enter a city",
   "cityLabel": "City",
+  "suggestionsLabel": "Matching places",
+  "suggestionsCount": "{count} suggestions, use the arrow keys to choose",
   "search": "Search",
   "searching": "Searching",
   "useLocation": "Use my location",
@@ -48,7 +50,7 @@
     "items": [
       "No cookies, analytics or ads. Music sourced from YouTube and the Internet Archive. YouTube may set cookies or display ads upon clicking play.",
       "Your browser remembers volume and track progress, clear site data to remove it.",
-      "Concert search: the city you search for is sent to our server and to Anthropic's Claude API, which searches the web for events. Results are cached for a day.",
+      "Concert search: the city you search for is sent to our server, to Open-Meteo to confirm it's a real place, and then to Anthropic's Claude API, which searches the web for events. Results are cached for a day.",
       "“Use my location”: Your coordinates go to {bigDataCloud} to look up your city name",
       "If the page hits an error, the error message, the page path and your browser version are sent to our server's log so it can be fixed."
     ],
