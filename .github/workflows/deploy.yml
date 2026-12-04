@@ -2,12 +2,14 @@
 # to Cloud Run only when all of them pass.
 # No stored secrets: GitHub's OIDC token is exchanged for short-lived Google
 # credentials (Google workload identity federation). Setup: docs/deploy.md.
+# "Run workflow" on the Actions tab re-runs it by hand (deploys only on main).
 name: Deploy
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
@@ -27,7 +29,7 @@ jobs:
 
   deploy:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
