@@ -8,14 +8,12 @@ import {
   pageLink,
   pathForPage,
   PLAYBILL_PAGE,
-  symphonyPage,
   trackIdForPage,
 } from "../../helpers/pages.ts";
 import { pageMeta } from "../../helpers/seo.ts";
 import { SITE_URL } from "../../helpers/site.ts";
 import { symphonies, tracks } from "../../helpers/symphonies.ts";
 import { pageStyle, useDeck } from "../../hooks/useDeck.ts";
-import { useGallery } from "../../hooks/useGallery.ts";
 import { useScreenSize } from "../../hooks/useScreenSize.ts";
 import AudioPlayer, { type AudioPlayerHandle } from "./AudioPlayer.tsx";
 import GoldFrame from "./GoldFrame.tsx";
@@ -57,14 +55,14 @@ type Props = {
 };
 
 /**
- * The dark site: the symphony gallery (desktop) or swipe deck (phones and
- * tablets), with the page links, music player and address bar in step.
+ * The dark site: a deck of pages, one per swipe, wheel or key (a vertical
+ * strip of full-screen pages on phones and tablets, a horizontal strip of
+ * centred cards on desktop), with the page
+ * links, music player and address bar in step.
  */
 const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props) => {
   const concertsScrollRef = useRef<HTMLDivElement>(null);
   const playbillScrollRef = useRef<HTMLDivElement>(null);
-  // Symphony pages scroll when they don't fit (sheet body / whole card).
-  const symphonyScrollRefs = useRef<(HTMLDivElement | null)[]>([]);
   const desktop = useScreenSize() === "desktop";
 
   const getScroller = (i: number) =>
@@ -72,40 +70,15 @@ const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props
       ? concertsScrollRef.current
       : i === PLAYBILL_PAGE
         ? playbillScrollRef.current
-        : i >= symphonyPage(0) && i <= symphonyPage(symphonies.length - 1)
-          ? (symphonyScrollRefs.current[i - symphonyPage(0)] ?? null)
-          : null;
+        : null;
 
-  // Mobile/tablet: all-or-nothing flips. Desktop: free smooth scrolling.
-  // Neither listens for input while light mode is showing.
-  const deck = useDeck({
+  // All-or-nothing page turns; no input while light mode is showing.
+  const { deckRef, current, goTo } = useDeck({
     count: PAGE_COUNT,
     getScroller,
-    enabled: !desktop && active,
+    enabled: active,
     initial: initialPage,
   });
-  const gallery = useGallery({
-    count: PAGE_COUNT,
-    getScroller,
-    enabled: desktop && active,
-    initial: initialPage,
-  });
-  const { current, goTo } = desktop ? gallery : deck;
-  const { trackRef: galleryTrackRef } = gallery;
-  const { deckRef } = deck;
-
-  // Keep the same page when the layout switches (e.g. window resized).
-  // lastPage holds the previous layout's page: the switch effect reads it
-  // before the effect below updates it to the new layout's page.
-  const lastPage = useRef(initialPage);
-  useEffect(() => {
-    if (desktop) gallery.jumpTo(lastPage.current);
-    else deck.goTo(lastPage.current);
-    // Only on layout change.
-  }, [desktop]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    lastPage.current = current;
-  }, [current]);
 
   // The address, tab title and search tags follow the page, so any page can
   // be bookmarked or shared. Replaced, not pushed: flipping through the deck
@@ -146,24 +119,21 @@ const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props
 
   const variant = desktop ? "card" : "sheet";
 
-  // Every page, in order. Each is wrapped by the gallery or deck below.
+  // Every page, in order, as the deck below shows them.
   const pages: { key: string; node: ReactNode; framed?: boolean }[] = [
     { key: "intro", node: <IntroSlide variant={variant} /> },
-    ...symphonies.map((s, i) => ({
+    ...symphonies.map((s) => ({
       key: `symphony-${s.number}`,
       node: (
         <SymphonySection
           symphony={s}
           variant={variant}
-          scrollRef={(el) => {
-            symphonyScrollRefs.current[i] = el;
-          }}
         />
       ),
     })),
     {
       key: "concerts",
-      framed: true, // no built-in frame/shade, so the wrapper adds them
+      framed: true, // no built-in frame, so the wrapper adds it
       node: (
         <>
           <div
@@ -172,11 +142,10 @@ const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props
             style={{ touchAction: "pan-y" }}
           >
             <Suspense fallback={pageSpinner}>
-              <Concerts />
+              <Concerts compact />
             </Suspense>
           </div>
           <GoldFrame variant={variant} />
-          <div aria-hidden className="page-shade pointer-events-none absolute inset-0 bg-black" />
         </>
       ),
     },
@@ -211,43 +180,29 @@ const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props
 
       <PageNav current={current} goTo={goTo} />
 
-      {desktop ? (
-        // Desktop: horizontal gallery, scrolled smoothly by useGallery (which
-        // writes position/scale/shade vars directly — no React styles here).
-        <main className="fixed inset-0 overflow-hidden bg-black">
-          <div ref={galleryTrackRef} className="gallery-track">
-            {pages.map((p, i) => (
+      <main ref={deckRef} className="deck fixed inset-0 overflow-hidden bg-black">
+        {pages.map((p, i) => (
+          <div
+            key={p.key}
+            className="page absolute inset-0"
+            style={{ ...pageStyle(i, current, desktop ? "x" : "y"), zIndex: PAGE_COUNT - i }}
+            {...a11y(i)}
+          >
+            {desktop ? (
+              // Desktop: a card centred in the window.
               <div
-                key={p.key}
-                className={`gallery-card ${
-                  p.framed ? "relative overflow-hidden rounded-[2rem] border border-parchment/10" : ""
+                className={`page-card ${
+                  p.framed ? "overflow-hidden rounded-[2rem] border border-parchment/10" : ""
                 }`}
-                {...a11y(i)}
               >
                 {p.node}
               </div>
-            ))}
+            ) : (
+              p.node
+            )}
           </div>
-          {/* Progress through the gallery (--progress set by useGallery) */}
-          <div className="pointer-events-none absolute right-16 bottom-28 left-16 h-px bg-parchment/10">
-            <div className="h-full w-[calc(var(--progress,0)*100%)] bg-gold" />
-          </div>
-        </main>
-      ) : (
-        // Mobile/tablet: the intro is the top sheet; each flip peels one away.
-        <main ref={deckRef} className="deck fixed inset-0 overflow-hidden bg-black">
-          {pages.map((p, i) => (
-            <div
-              key={p.key}
-              className="page absolute inset-0"
-              style={{ ...pageStyle(i, current), zIndex: PAGE_COUNT - i }}
-              {...a11y(i)}
-            >
-              {p.node}
-            </div>
-          ))}
-        </main>
-      )}
+        ))}
+      </main>
 
       <AudioPlayer
         ref={playerRef}

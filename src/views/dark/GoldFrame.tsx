@@ -1,5 +1,5 @@
 type Props = {
-  /** "sheet": full-screen mobile deck page. "card": desktop gallery card. */
+  /** "sheet": full-screen mobile deck page. "card": desktop card. */
   variant: "sheet" | "card";
 };
 

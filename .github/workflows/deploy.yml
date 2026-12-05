@@ -24,6 +24,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          VITE_FLAGS: ${{ vars.FLAGS }} # same flags as the deployed build
       - run: npx playwright install --with-deps chromium
       - run: npm run a11y
 
@@ -49,7 +51,7 @@ jobs:
       - name: Build and push image
         run: |
           gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
-          docker build -t "$IMAGE" .
+          docker build --build-arg VITE_FLAGS="${{ vars.FLAGS }}" -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Deploy to Cloud Run

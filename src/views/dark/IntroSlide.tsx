@@ -18,7 +18,7 @@ const SOURCE =
   "https://commons.wikimedia.org/wiki/File:Joseph_Karl_Stieler%27s_Beethoven_mit_dem_Manuskript_der_Missa_solemnis.jpg";
 
 type Props = {
-  /** "sheet": full-screen mobile deck page. "card": desktop gallery card. */
+  /** "sheet": full-screen mobile deck page. "card": desktop card. */
   variant: "sheet" | "card";
 };
 
@@ -73,10 +73,6 @@ const IntroSlide = ({ variant }: Props) => {
         {copy.portraitCredit}
       </a>
 
-      <div
-        aria-hidden
-        className="page-shade pointer-events-none absolute inset-0 bg-black"
-      />
     </section>
   );
 };

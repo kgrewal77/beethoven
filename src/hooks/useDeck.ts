@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /** Fraction of a page the drag must pass before a flip commits. */
 export const FLIP_THRESHOLD = 0.33;
 /** Must match the .page transition duration in index.css. */
-export const FLIP_MS = 700;
+export const FLIP_MS = 450;
 
 const WHEEL_SCALE = 0.6; // wheel travel of 60% of the viewport = a full page
 const WHEEL_IDLE_MS = 160; // wheel gap that counts as "let go"
@@ -19,7 +19,7 @@ type Options = {
    * which flips back.
    */
   getScroller?: (index: number) => HTMLElement | null;
-  /** Listen for input only when true (desktop uses useGallery instead). */
+  /** Listen for input only when true (not while light mode shows). */
   enabled?: boolean;
   /** The page to start on (e.g. from the address), shown without a flip. */
   initial?: number;
@@ -93,14 +93,19 @@ export const useDeck = ({ count, getScroller, enabled = true, initial = 0 }: Opt
       return towardBack ? !atTopEdge(el) : !atBottomEdge(el);
     };
 
+    // An open modal (e.g. a page's "Read more" sheet) has the gestures and
+    // keys to itself: the deck stays put underneath.
+    const modalOpen = () => !!document.querySelector("dialog[open]");
+
     const onWheel = (e: WheelEvent) => {
+      if (modalOpen()) return;
       const now = performance.now();
       if (now < lockUntil.current) {
         // Keep swallowing trackpad momentum until it dies down.
         lockUntil.current = Math.max(lockUntil.current, now + INERTIA_GAP_MS);
         return;
       }
-      // Either axis drives the deck (sideways trackpad swipes in gallery mode).
+      // Either axis drives the deck (sideways trackpad swipes too).
       const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const dy = raw * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
       if (drag.current === 0 && scrollerOwns(dy < 0)) return;
@@ -124,7 +129,7 @@ export const useDeck = ({ count, getScroller, enabled = true, initial = 0 }: Opt
 
     const onTouchStart = (e: TouchEvent) => {
       const onSlider = (e.target as HTMLElement).closest?.("input[type=range]");
-      if (performance.now() < lockUntil.current || e.touches.length > 1 || onSlider) {
+      if (performance.now() < lockUntil.current || e.touches.length > 1 || onSlider || modalOpen()) {
         tracking = false;
         return;
       }
@@ -162,7 +167,7 @@ export const useDeck = ({ count, getScroller, enabled = true, initial = 0 }: Opt
 
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest("input, textarea, select, [contenteditable]")) return;
+      if (t.closest("input, textarea, select, [contenteditable]") || modalOpen()) return;
       if (e.key === " " && t.closest("button, a")) return; // Space activates those
       if (performance.now() < lockUntil.current) return;
       if (e.key === "ArrowRight") {
@@ -203,26 +208,11 @@ export const useDeck = ({ count, getScroller, enabled = true, initial = 0 }: Opt
 };
 
 /**
- * Transform/shade for page `i` given the current page. Pages above `current`
- * have been peeled off upward; the next page waits underneath, slightly
- * shrunk and dimmed, and settles as the top sheet lifts away.
+ * Where page `i` sits: one continuous strip, the current page in view and
+ * its neighbours riding along with the drag (--fwd / --back). Vertical on
+ * phones and tablets, horizontal on desktop.
  */
-export const pageStyle = (i: number, current: number) => {
-  let y = "0%";
-  let s = "0.94";
-  let shade = "0.6";
-  if (i < current - 1) {
-    y = "-100%"; s = "1"; shade = "0";
-  } else if (i === current - 1) {
-    // Comes back down over the current page when dragging back.
-    y = "calc(-100% + var(--back) * 100%)"; s = "1"; shade = "0";
-  } else if (i === current) {
-    y = "calc(var(--fwd) * -100%)";
-    s = "calc(1 - 0.06 * var(--back))";
-    shade = "calc(0.6 * var(--back))";
-  } else if (i === current + 1) {
-    s = "calc(0.94 + 0.06 * var(--fwd))";
-    shade = "calc(0.6 - 0.6 * var(--fwd))";
-  }
-  return { "--y": y, "--s": s, "--shade": shade } as React.CSSProperties;
-};
+export const pageStyle = (i: number, current: number, axis: "x" | "y" = "y") =>
+  ({
+    [`--${axis}`]: `calc(${(i - current) * 100}% - var(--fwd) * 100% + var(--back) * 100%)`,
+  }) as React.CSSProperties;

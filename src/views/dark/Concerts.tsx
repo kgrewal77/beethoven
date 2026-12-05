@@ -10,6 +10,7 @@ import {
   type Place,
 } from "../../helpers/concerts.ts";
 import { placeText } from "../../helpers/places.ts";
+import BottomSheet from "./BottomSheet.tsx";
 import CityCombobox from "./CityCombobox.tsx";
 
 const copy = content.concerts;
@@ -54,7 +55,35 @@ try {
   // storage blocked: nothing saved anyway
 }
 
-const Concerts = () => {
+/** What the concert finder does with location data. */
+const PrivacyList = () => (
+  <ul className="space-y-2">
+    {copy.privacy.items.map((item) => (
+      <li key={item}>
+        {formatParts(item, {
+          bigDataCloud: (
+            <a
+              key="bigDataCloud"
+              href="https://www.bigdatacloud.com/privacy-policy"
+              target="_blank"
+              rel="noreferrer"
+              className="text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright"
+            >
+              {copy.privacy.bigDataCloud}
+            </a>
+          ),
+        })}
+      </li>
+    ))}
+  </ul>
+);
+
+type Props = {
+  /** The privacy notes open in a sheet (or panel) instead of a footer. */
+  compact?: boolean;
+};
+
+const Concerts = ({ compact = false }: Props) => {
   const [cityInput, setCityInput] = useState("");
   const [results, setResults] = useState<ConcertResults>();
   const [status, setStatus] = useState<"idle" | "locating" | "searching">(
@@ -348,30 +377,26 @@ const Concerts = () => {
           </p>
         )}
 
+        {compact ? (
+          <div className="mt-16 border-t border-parchment/10 pt-6">
+            <BottomSheet
+              label={copy.privacy.heading}
+              triggerClassName="min-h-11 font-sans text-xs uppercase tracking-widest text-parchment/60 underline decoration-parchment/30 underline-offset-4 hover:text-parchment"
+              title={copy.privacy.heading}
+            >
+              <div className="pt-2 font-sans text-sm leading-relaxed text-parchment/80">
+                <PrivacyList />
+              </div>
+            </BottomSheet>
+          </div>
+        ) : (
         <footer className="mt-24 border-t border-parchment/10 pt-8 font-sans text-xs leading-relaxed text-parchment/60">
           <h2 className="mb-3 text-[10px] uppercase tracking-widest text-parchment/60">
             {copy.privacy.heading}
           </h2>
-          <ul className="space-y-2">
-            {copy.privacy.items.map((item) => (
-              <li key={item}>
-                {formatParts(item, {
-                  bigDataCloud: (
-                    <a
-                      key="bigDataCloud"
-                      href="https://www.bigdatacloud.com/privacy-policy"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-gold underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright hover:decoration-gold-bright"
-                    >
-                      {copy.privacy.bigDataCloud}
-                    </a>
-                  ),
-                })}
-              </li>
-            ))}
-          </ul>
+          <PrivacyList />
         </footer>
+        )}
       </div>
     </section>
   );

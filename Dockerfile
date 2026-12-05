@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Feature flags on for everyone (src/helpers/flags.ts), e.g. "my-flag,-other".
+ARG VITE_FLAGS=""
+ENV VITE_FLAGS=$VITE_FLAGS
 RUN npm run build
 
 FROM node:24-slim

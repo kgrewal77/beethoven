@@ -21,7 +21,7 @@ export const DESKTOP_QUERY = `${WIDE_QUERY} and (pointer: fine)`;
 
 /**
  * The intro portrait's display width from desktop width up (for the browser
- * to pick an image size): a gallery card (--card in index.css) with a mouse,
+ * to pick an image size): a desktop card (.page-card in index.css, 78vw) with a mouse,
  * the full-screen deck on wide touch screens.
  */
 export const WIDE_PORTRAIT_SIZES = "(pointer: fine) 78vw, 100vw";

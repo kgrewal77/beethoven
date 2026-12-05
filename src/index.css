@@ -84,7 +84,9 @@ html.allow-pull-refresh .deck {
 }
 
 /* --fwd / --back (0→1) are live drag progress, set on .deck by useDeck.
-   Each .page gets --y / --s / --shade from pageStyle(). */
+   Each .page gets --y (phones, tablets) or --x (desktop) from pageStyle():
+   pages form one strip that follows the finger/wheel and snaps to the
+   nearest page. */
 .deck {
   --fwd: 0;
   --back: 0;
@@ -92,62 +94,73 @@ html.allow-pull-refresh .deck {
 }
 
 .page {
-  transform: translateY(var(--y)) scale(var(--s));
-  transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1);
+  transform: translate(var(--x, 0), var(--y, 0));
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1); /* = FLIP_MS */
   will-change: transform;
-}
-
-.page-shade {
-  opacity: var(--shade);
-  transition: opacity 700ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 /* Follow the finger/wheel exactly while dragging. */
-.deck[data-dragging] .page,
-.deck[data-dragging] .page-shade {
+.deck[data-dragging] .page {
   transition: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .page {
-    transform: translateY(var(--y));
+/* Desktop: each page is a card centred in the window, clear of the header
+   and the player bar. */
+.page-card {
+  position: absolute;
+  inset: 6.5rem 11vw 6rem;
+}
+
+/* A page's full notes: a bottom sheet on phones and tablets, a centred
+   panel on desktop. */
+.notes-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  margin: 0;
+  padding: 0 1.5rem;
+  border: 0;
+  border-top: 1px solid rgb(201 162 39 / 0.4);
+  border-radius: 1.5rem 1.5rem 0 0;
+  overflow-y: auto;
+}
+
+.notes-sheet[open] {
+  animation: notes-sheet-in 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.notes-sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+@keyframes notes-sheet-in {
+  from { transform: translateY(100%); }
+}
+
+@variant lg {
+  .notes-sheet {
+    inset: 0;
+    width: min(44rem, 90vw);
+    max-height: 80dvh;
+    margin: auto;
+    padding: 0 2.5rem;
+    border: 1px solid rgb(201 162 39 / 0.4);
+    border-radius: 1.5rem;
+  }
+
+  .notes-sheet[open] {
+    animation-name: notes-panel-in;
   }
 }
 
-/* Desktop gallery: a row of cards scrolled smoothly by useGallery, which
-   eases --pos (a fractional card index) every frame. Each card's --card-scale
-   and --shade come from its distance to the centre. No transitions: the
-   easing happens in JS. */
-.gallery-track {
-  --pos: 0;
-  --card: 78vw;
-  --step: 80vw; /* card + 2vw gap */
-  display: flex;
-  height: 100%;
-  align-items: center;
-  transform: translateX(calc(10vw - var(--pos) * var(--step)));
-  will-change: transform;
-}
-
-.gallery-card {
-  --card-scale: 1;
-  --shade: 0;
-  flex: none;
-  width: var(--card);
-  height: calc(100% - 12rem); /* clear the header and the player bar */
-  margin: 2rem 1vw 0;
-  transform: scale(var(--card-scale));
-}
-
-/* Card shade follows scroll position exactly — no lag. */
-.gallery-card .page-shade {
-  transition: none;
+@keyframes notes-panel-in {
+  from { opacity: 0; transform: translateY(1.5rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gallery-card {
-    transform: none;
-  }
+  .notes-sheet[open] { animation: none; }
 }
 
 body {

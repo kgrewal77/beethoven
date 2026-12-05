@@ -8,7 +8,7 @@ const MODE_KEY = "mode";
 const initialMode = (): Mode =>
   document.documentElement.dataset.mode === "light" ? "light" : "dark";
 
-/** Site mode: the dark gallery or the light pixel stream. Remembered across visits. */
+/** Site mode: the dark symphony deck or the light pixel stream. Remembered across visits. */
 export const useMode = () => {
   const [mode, setMode] = useState<Mode>(initialMode);
 

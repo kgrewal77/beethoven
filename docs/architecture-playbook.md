@@ -209,7 +209,7 @@ export const DESKTOP_QUERY = `${WIDE_QUERY} and (pointer: fine)`;
   `WIDE_QUERY`); layout decisions use `getScreenSize`.
 
 **Rule:** decide layout in CSS where possible. Use JS only when behaviour
-differs (swipe deck vs. wheel gallery, different components), and then only
+differs (a bottom sheet vs. a centred panel, different components), and then only
 through `getScreenSize` or `useScreenSize`.
 
 ### Themes / modes without a flash
@@ -504,6 +504,26 @@ scan finds the rest.
   to stdout, which is Cloud Logging in production. It stores no IP and no
   cookies.
 
+## 9a. Feature flags (no third-party service)
+
+`src/helpers/flags.ts` lets a change ship switched off, be tried on the live
+site, then be turned on for everyone. Flags are listed in `DEFAULTS` (off =
+current behaviour) and checked with `flag("name")`. Each resolves once per
+page load, first match wins:
+
+1. **The address:** `?flags=name` turns it on, `?flags=-name` off, several
+   comma-separated. Saved in `localStorage`, so it survives navigation and
+   reloads, until `?flags=reset`.
+2. **The build:** `VITE_FLAGS="name,-other"` (same format), from the `FLAGS`
+   repository variable. The workflow passes it to the CI build and, as a
+   Docker build argument, to the image's build. Turns a flag on for
+   everyone without a code change (a redeploy).
+3. **`DEFAULTS`.**
+
+The resolution is a pure function (`resolveFlags`) with tests. Remove a flag
+and its old code path once the change is permanent. No hosted flag service:
+no extra request, dependency or privacy note.
+
 ---
 
 ## 10. Accessibility
@@ -642,7 +662,7 @@ CMD ["node", "server/index.ts"]
    error reporting. Add `Spinner.tsx` and `helpers/idle.ts`.
 6. Add the content system (`helpers/content.ts`, `merge.ts`, the shape test)
    and `content/en/common.json` with `siteTitle`, `routes`, `meta` and
-   `loading`.
+   `loading`. Add `helpers/flags.ts` and its test (§9a), with no flags.
 7. Add the routes helper, the SEO helpers (`seo.ts`, `prerender.ts`,
    `noscript.ts`, `html.ts`), `site.ts` (`SITE_URL` and author), and the
    build plugin in `vite.config.ts` (per-page HTML, preloads, sitemap).
