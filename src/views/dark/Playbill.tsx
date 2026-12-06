@@ -186,9 +186,6 @@ const Playbill = ({ variant, scrollRef }: Props) => {
                 <p className="mt-2 font-serif text-2xl md:text-3xl">
                   {copy.role}
                 </p>
-                <p className={`mt-3 font-sans text-xs uppercase tracking-[0.25em] text-ink/60 ${decor}`}>
-                  {copy.since}
-                </p>
                 <Ornament tight={compact} className={decor} />
                 <p
                   ref={textRef}

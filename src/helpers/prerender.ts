@@ -71,7 +71,7 @@ const bioPage = ({ programme: copy }: PageCopy) =>
   [
     eyebrow(copy.season),
     heading(copy.name),
-    paragraph(`${copy.role} · ${copy.since}`, "font-sans text-base"),
+    paragraph(copy.role, "font-sans text-base"),
     paragraph(copy.summary),
     paragraph(copy.location, "font-sans text-sm"),
     `<p class="mt-4 flex gap-6 font-sans text-sm">${link(GITHUB_URL, copy.github, true)}${link(LINKEDIN_URL, copy.linkedin, true)}</p>`,
