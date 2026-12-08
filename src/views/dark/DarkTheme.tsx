@@ -8,11 +8,12 @@ import {
   pageLink,
   pathForPage,
   PLAYBILL_PAGE,
+  symphonyPage,
   trackIdForPage,
 } from "../../helpers/pages.ts";
 import { pageMeta } from "../../helpers/seo.ts";
 import { SITE_URL } from "../../helpers/site.ts";
-import { symphonies, tracks } from "../../helpers/symphonies.ts";
+import { symphonies, symphonyTrackId, tracks } from "../../helpers/symphonies.ts";
 import { pageStyle, useDeck } from "../../hooks/useDeck.ts";
 import { useScreenSize } from "../../hooks/useScreenSize.ts";
 import AudioPlayer, { type AudioPlayerHandle } from "./AudioPlayer.tsx";
@@ -33,6 +34,14 @@ export const FADE_MS = 1500;
 // pages doesn't start each one's track.
 const DESKTOP_SETTLE_MS = 400;
 const PHONE_SETTLE_MS = 300;
+
+// After a track ends: the next symphony, wrapping from the last back to the
+// first ("Ode to Joy" also leads into the first, never back to it).
+const symphonyTrackIds = symphonies
+  .map(symphonyTrackId)
+  .filter((id) => tracks.some((t) => t.id === id));
+const nextAfter = (endedId: string) =>
+  symphonyTrackIds[(symphonyTrackIds.indexOf(endedId) + 1) % symphonyTrackIds.length];
 
 /** Sets a <meta>/<link> attribute in <head>, if the tag is there. */
 const setHead = (selector: string, attribute: string, value: string) =>
@@ -116,6 +125,16 @@ const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props
     );
     return () => clearTimeout(timer);
   }, [current, desktop, playerRef]);
+
+  // A track played to its end on its own page (the intro or a symphony):
+  // follow the music to the next track's page (already playing, so no
+  // crossfade). The concerts and programme pages stay put.
+  const handleTrackEnd = (endedId: string, nextId: string) => {
+    if (current === CONCERTS_PAGE || current === PLAYBILL_PAGE) return;
+    if (trackIdForPage(current) !== endedId) return;
+    const next = symphonies.findIndex((s) => symphonyTrackId(s) === nextId);
+    if (next >= 0) goTo(symphonyPage(next));
+  };
 
   const variant = desktop ? "card" : "sheet";
 
@@ -210,6 +229,8 @@ const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props
         consent={soundConsent}
         onConsent={onConsent}
         active={active}
+        nextAfter={nextAfter}
+        onTrackEnd={handleTrackEnd}
       />
     </div>
   );

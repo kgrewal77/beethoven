@@ -218,6 +218,10 @@ type Props = {
   onConsent: (accepted: boolean) => void;
   /** Owns the phone/OS media controls (false while light mode has them). */
   active: boolean;
+  /** Which track follows `endedId` when it plays to its end (default: the next in the list). */
+  nextAfter?: (endedId: string) => string | undefined;
+  /** A track played to its end and the player moved on to `nextId`. */
+  onTrackEnd?: (endedId: string, nextId: string) => void;
 };
 
 /**
@@ -240,7 +244,7 @@ const setMediaSession = (track: Track) => {
 };
 
 const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
-  ({ tracks, consent, onConsent, active }, ref) => {
+  ({ tracks, consent, onConsent, active, nextAfter, onTrackEnd }, ref) => {
     const audioRef = useRef<HTMLAudioElement>(null);
     const [trackIndex, setTrackIndex] = useState(0);
     const [currentTrack, setCurrentTrack] = useState<Track | undefined>(
@@ -581,9 +585,11 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
       setIsPlaying(!isPlaying);
     };
 
-    const skip = (direction: 1 | -1, autoplay = isPlaying) => {
-      const nextIndex =
-        (trackIndex + direction + tracks.length) % tracks.length;
+    const skip = (direction: 1 | -1, autoplay = isPlaying) =>
+      startTrack((trackIndex + direction + tracks.length) % tracks.length, autoplay);
+
+    // Loads tracks[nextIndex] from its beginning.
+    const startTrack = (nextIndex: number, autoplay: boolean) => {
       const nextTrack = tracks[nextIndex];
       const audio = audioRef.current;
       setTrackIndex(nextIndex);
@@ -612,7 +618,14 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, Props>(
         // Finished: next visit starts this one from the top.
         saveProgress(track.id, 0);
         departedTracks.current.delete(track.id);
-        skip(1, true);
+        const chosen = tracks.findIndex((t) => t.id === nextAfter?.(track.id));
+        const nextIndex = chosen >= 0 ? chosen : (trackIndex + 1) % tracks.length;
+        const next = tracks[nextIndex];
+        // The next track plays from its beginning, not where it was left.
+        departedTracks.current.delete(next.id);
+        saveProgress(next.id, 0);
+        startTrack(nextIndex, true);
+        onTrackEnd?.(track.id, next.id);
       }
     };
 
