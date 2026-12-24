@@ -1,6 +1,6 @@
 # Beethoven
 
-**Live site: [beethoven.storygrapher.app](https://beethoven.storygrapher.app)**
+**Live site: [beethoven.kabirgrewal.dev](https://beethoven.kabirgrewal.dev)**
 
 A concert hall themed like an art gallery. Flip through Beethoven's nine symphonies with each one playing as you go, find a live performance near you, and read the programme notes on the engineer who built it.
 

@@ -9,6 +9,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { clientLog } from "./clientLog.ts";
 import { acceptedEncodings, COMPRESSIBLE, SUFFIX } from "./compression.ts";
 import { concertsApi } from "./concertsApi.ts";
+import { oldDomain } from "./oldDomain.ts";
 import { placesApi } from "./placesApi.ts";
 import { readScriptHashes, securityHeaders } from "./securityHeaders.ts";
 
@@ -54,6 +55,7 @@ const encodedVariant = async (file: string, acceptEncoding: string | undefined) 
 const api = concertsApi();
 const log = clientLog();
 const places = placesApi();
+const redirectOldDomain = oldDomain();
 
 /** Resolves a URL path to a file inside dist/, or undefined. */
 const findFile = async (pathname: string) => {
@@ -113,7 +115,9 @@ const server = createServer((req, res) => {
       .on("error", () => res.destroy())
       .pipe(res);
   };
-  log(req, res, () => places(req, res, () => api(req, res, serveFile)));
+  redirectOldDomain(req, res, () =>
+    log(req, res, () => places(req, res, () => api(req, res, serveFile))),
+  );
 });
 
 server.listen(PORT, () => console.log(`Listening on :${PORT}`));

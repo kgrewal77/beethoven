@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://beethoven.storygrapher.app/sitemap.xml
+Sitemap: https://beethoven.kabirgrewal.dev/sitemap.xml
