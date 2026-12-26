@@ -139,6 +139,34 @@ of these are secret.
 
 Push to `main`. The site's address appears at the end of the deploy job's log.
 
+## 6. See who's visiting
+
+Add a tag to each link you share, using letters, digits, `-` or `_`:
+
+- `https://beethoven.kabirgrewal.dev/bio?ref=linkedin`
+- `https://beethoven.kabirgrewal.dev/bio?ref=acme` for one application
+
+Open your own links with `?ref=me` so you can leave yourself out. In the
+Console's **Logs Explorer**, this query lists every visit, page and click:
+
+```
+resource.type="cloud_run_revision"
+resource.labels.service_name="beethoven"
+jsonPayload.message:"[visit]"
+-jsonPayload.ref="me"
+```
+
+Add `jsonPayload.ref="acme"` for one link, or `jsonPayload.event="click"` for
+GitHub and LinkedIn clicks. Lines with the same `jsonPayload.visit` are one
+visit.
+
+Logs are kept for 30 days by default. To keep a year (this applies to all the
+project's default logs, and storage past 30 days is billed):
+
+```bash
+gcloud logging buckets update _Default --location=global --retention-days=365
+```
+
 ## Notes
 
 - **One instance:** the service runs with `--max-instances 1`, so the

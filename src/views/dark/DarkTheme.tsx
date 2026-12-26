@@ -14,6 +14,7 @@ import {
 import { pageMeta } from "../../helpers/seo.ts";
 import { SITE_URL } from "../../helpers/site.ts";
 import { symphonies, symphonyTrackId, tracks } from "../../helpers/symphonies.ts";
+import { countPage } from "../../helpers/visits.ts";
 import { pageStyle, useDeck } from "../../hooks/useDeck.ts";
 import { useScreenSize } from "../../hooks/useScreenSize.ts";
 import AudioPlayer, { type AudioPlayerHandle } from "./AudioPlayer.tsx";
@@ -100,6 +101,7 @@ const DarkTheme = ({ active, fadeIn, playerRef, soundConsent, onConsent }: Props
     if (location.pathname !== path) {
       history.replaceState(history.state, "", `${path}${location.search}${location.hash}`);
     }
+    countPage(path);
     setHead('meta[name="description"]', "content", description);
     setHead('link[rel="canonical"]', "href", `${SITE_URL}${path}`);
     setHead('meta[property="og:url"]', "content", `${SITE_URL}${path}`);

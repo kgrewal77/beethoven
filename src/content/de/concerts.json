@@ -48,7 +48,8 @@
   "privacy": {
     "heading": "Datenschutz",
     "items": [
-      "Keine Cookies, keine Analyse, keine Werbung. Musik von YouTube und dem Internet Archive. YouTube kann beim Abspielen Cookies setzen oder Werbung anzeigen.",
+      "Keine Cookies, keine Werbung. Musik von YouTube und dem Internet Archive. YouTube kann beim Abspielen Cookies setzen oder Werbung anzeigen.",
+      "Besuche werden anonym gezählt: über welchen Link oder welche Website du gekommen bist, welche Seiten du ansiehst und Klicks auf die Links zu GitHub und LinkedIn.",
       "Dein Browser merkt sich Lautstärke und Wiedergabefortschritt; lösche die Websitedaten, um sie zu entfernen.",
       "Konzertsuche: Die gesuchte Stadt wird an unseren Server gesendet, an Open-Meteo, um zu prüfen, ob es den Ort gibt, und dann an Anthropics Claude API, die das Web nach Veranstaltungen durchsucht. Ergebnisse werden einen Tag lang zwischengespeichert.",
       "„Meinen Standort verwenden“: Deine Koordinaten werden an {bigDataCloud} gesendet, um deinen Städtenamen zu ermitteln",

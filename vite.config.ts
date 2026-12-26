@@ -8,6 +8,7 @@ import { precompress } from './server/compression.ts'
 import { concertsApi } from './server/concertsApi.ts'
 import { placesApi } from './server/placesApi.ts'
 import { CSP_FILE, inlineScriptHashes, readScriptHashes, securityHeaders } from './server/securityHeaders.ts'
+import { visitLog } from './server/visitLog.ts'
 import { mergeContent } from './src/helpers/merge.ts'
 import { noscriptBody, noscriptStyles } from './src/helpers/noscript.ts'
 import { pageBody, type PageCopy } from './src/helpers/prerender.ts'
@@ -22,12 +23,13 @@ import {
   type SlugsByLanguage,
 } from './src/helpers/seo.ts'
 
-// Serves /api/concerts, /api/places and /api/log from the dev and preview servers.
+// Serves /api/concerts, /api/places, /api/log and /api/visit from the dev and preview servers.
 // Credentials stay server-side and are never exposed to the browser.
 const apiPlugin = (): Plugin => ({
   name: 'api',
   configureServer: (server) => {
     server.middlewares.use(clientLog())
+    server.middlewares.use(visitLog())
     server.middlewares.use(placesApi())
     server.middlewares.use(concertsApi())
   },
@@ -39,6 +41,7 @@ const apiPlugin = (): Plugin => ({
       next()
     })
     server.middlewares.use(clientLog())
+    server.middlewares.use(visitLog())
     server.middlewares.use(placesApi())
     server.middlewares.use(concertsApi())
   },

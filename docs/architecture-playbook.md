@@ -524,6 +524,17 @@ The resolution is a pure function (`resolveFlags`) with tests. Remove a flag
 and its old code path once the change is permanent. No hosted flag service:
 no extra request, dependency or privacy note.
 
+## 9b. Visit counts (no third-party service)
+
+- **Browser:** `helpers/visits.ts` sends the landing (with the `?ref=` tag and
+  the referring host), each page stopped at for 2 s, and GitHub/LinkedIn
+  clicks to `POST /api/visit`. A random id, kept only in memory, ties one
+  visit's events together. The tag is then removed from the address.
+- **Server:** `server/visitLog.ts` validates each field, skips bots and writes
+  one `INFO` line per event. It stores no IP, browser details or cookies.
+- Reading the results: `docs/deploy.md`. If you change what's collected,
+  update the privacy notes in `content/*/concerts.json`.
+
 ---
 
 ## 10. Accessibility

@@ -48,7 +48,8 @@
   "privacy": {
     "heading": "Privacy",
     "items": [
-      "No cookies, analytics or ads. Music sourced from YouTube and the Internet Archive. YouTube may set cookies or display ads upon clicking play.",
+      "No cookies or ads. Music sourced from YouTube and the Internet Archive. YouTube may set cookies or display ads upon clicking play.",
+      "Visits are counted anonymously: which link or site you came from, the pages you view, and clicks on the GitHub and LinkedIn links.",
       "Your browser remembers volume and track progress, clear site data to remove it.",
       "Concert search: the city you search for is sent to our server, to Open-Meteo to confirm it's a real place, and then to Anthropic's Claude API, which searches the web for events. Results are cached for a day.",
       "“Use my location”: Your coordinates go to {bigDataCloud} to look up your city name",

@@ -1,5 +1,5 @@
 // Production server (Cloud Run): serves the built site from dist/ and the
-// /api/concerts, /api/places and /api/log endpoints. Runs directly as TypeScript (Node type stripping).
+// /api/concerts, /api/places, /api/log and /api/visit endpoints. Runs directly as TypeScript (Node type stripping).
 // Text files go out pre-compressed (Brotli or gzip, written by the build),
 // and every response carries the security headers.
 import { createReadStream } from "node:fs";
@@ -12,6 +12,7 @@ import { concertsApi } from "./concertsApi.ts";
 import { oldDomain } from "./oldDomain.ts";
 import { placesApi } from "./placesApi.ts";
 import { readScriptHashes, securityHeaders } from "./securityHeaders.ts";
+import { visitLog } from "./visitLog.ts";
 
 const PORT = Number(process.env.PORT) || 8080;
 const DIST = resolve(import.meta.dirname, "../dist");
@@ -54,6 +55,7 @@ const encodedVariant = async (file: string, acceptEncoding: string | undefined) 
 
 const api = concertsApi();
 const log = clientLog();
+const visits = visitLog();
 const places = placesApi();
 const redirectOldDomain = oldDomain();
 
@@ -116,7 +118,9 @@ const server = createServer((req, res) => {
       .pipe(res);
   };
   redirectOldDomain(req, res, () =>
-    log(req, res, () => places(req, res, () => api(req, res, serveFile))),
+    log(req, res, () =>
+      visits(req, res, () => places(req, res, () => api(req, res, serveFile))),
+    ),
   );
 });
 

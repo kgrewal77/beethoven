@@ -2,6 +2,8 @@
 // server log. Each distinct error is sent once per page load, and only the
 // first few, so a loop can't flood the log.
 
+import { postBeacon } from "./beacon.ts";
+
 export type ErrorSource = "error" | "rejection" | "render";
 
 export type ErrorReport = {
@@ -62,23 +64,10 @@ export const createReporter = (
   };
 };
 
-const post = (report: ErrorReport) => {
-  const body = JSON.stringify(report);
-  // sendBeacon survives the page closing; fetch is the fallback.
-  const blob = new Blob([body], { type: "application/json" });
-  if (navigator.sendBeacon?.("/api/log", blob)) return;
-  void fetch("/api/log", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body,
-    keepalive: true,
-  }).catch(() => {});
-};
-
 /** Reports an error (in production; in dev the console already shows it). */
 export const reportError = createReporter(
   (report) => {
-    if (import.meta.env.PROD) post(report);
+    if (import.meta.env.PROD) postBeacon("/api/log", report);
   },
   () => location.pathname,
 );
